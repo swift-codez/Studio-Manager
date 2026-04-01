@@ -1,0 +1,273 @@
+import React, { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import api from "../../services/api";
+
+const FolderPage: React.FC = () => {
+  const { id } = useParams();
+
+  const [photos, setPhotos] = useState<any[]>([]);
+  const [files, setFiles] = useState<FileList | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState<any>(null);
+  const [visibleCount, setVisibleCount] = useState(30);
+
+  const loadPhotos = async () => {
+    try {
+      const res = await api.get(`/api/photos/folder/${id}`);
+      setPhotos(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    loadPhotos();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("driveConnected")) {
+      alert("Google Drive connected successfully");
+    }
+  }, [id]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (
+        window.innerHeight + window.scrollY >= document.body.offsetHeight - 500
+      ) {
+        setVisibleCount(prev => prev + 30);
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const ensureDriveConnected = async () => {
+    try {
+      const res = await api.get("/api/drive/status");
+
+      if (!res.data.connected) {
+        const token = localStorage.getItem("token");
+
+        window.location.href =
+          `http://localhost:8080/api/drive/connect?token=${token}`;
+
+        return false;
+      }
+
+      return true;
+    } catch (err) {
+      console.error(err);
+      alert("Failed to check Google Drive connection");
+      return false;
+    }
+  };
+
+  const uploadPhotos = async () => {
+    if (!files || files.length === 0) return;
+
+    const driveReady = await ensureDriveConnected();
+    if (!driveReady) return;
+
+    setUploading(true);
+
+    const CHUNK_SIZE = 5;
+    const fileArray = Array.from(files);
+
+    try {
+      for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
+        const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+
+        const formData = new FormData();
+        formData.append("folderId", id!);
+        chunk.forEach(file => formData.append("files", file));
+
+        await api.post("/api/photos/upload", formData, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      }
+
+      alert("Upload completed");
+      setFiles(null);
+      loadPhotos();
+
+    } catch (err) {
+      console.error(err);
+      alert("Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDownloadAll = () => {
+    const token = localStorage.getItem("token");
+
+    const url = `http://localhost:8080/api/folders/${id}/download-zip?token=${token}`;
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="fade-in">
+      {previewPhoto && (
+        <div className="image-lightbox" onClick={() => setPreviewPhoto(null)}>
+          <div className="lightbox-content" onClick={e => e.stopPropagation()}>
+            <button
+              className="lightbox-close"
+              onClick={() => setPreviewPhoto(null)}
+            >
+              ×
+            </button>
+
+            <img
+              src={previewPhoto.originalUrl + "=s2000"}
+              alt="Preview"
+            />
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+          <Link
+            to="/dashboard"
+            style={{
+              background: 'var(--bg-input)',
+              width: '40px',
+              height: '40px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              color: 'var(--text-muted)',
+              textDecoration: 'none'
+            }}
+          >
+            ←
+          </Link>
+
+          <div>
+            <h2 style={{ margin: 0 }}>Studio Manager</h2>
+            <div style={{ display: 'flex', gap: '10px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              <span>ID: {id}</span>
+              <span>•</span>
+              <span>{photos.length} Assets</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px' }}>
+          {files && (
+            <button
+              className="btn-primary"
+              onClick={uploadPhotos}
+              disabled={uploading}
+            >
+              {uploading
+                ? "Uploading..."
+                : `Confirm Upload (${files.length})`}
+            </button>
+          )}
+
+          {photos.length > 0 && !files && (
+            <button
+              className="btn-secondary"
+              onClick={handleDownloadAll}
+              style={{
+                color: 'var(--accent-primary)',
+                borderColor: 'var(--accent-primary)'
+              }}
+            >
+              ⬇ Download All
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '3rem' }}>
+        <input
+          type="file"
+          multiple
+          id="file-upload"
+          style={{ display: 'none' }}
+          onChange={e => setFiles(e.target.files)}
+        />
+
+        <label
+          htmlFor="file-upload"
+          style={{
+            display: 'block',
+            border: '2px dashed var(--border-subtle)',
+            padding: '3rem',
+            textAlign: 'center',
+            borderRadius: '24px',
+            cursor: 'pointer',
+            background: 'rgba(59, 130, 246, 0.02)',
+          }}
+        >
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>☁️</div>
+
+          <h3 style={{ margin: 0 }}>
+            {files
+              ? `${files.length} files ready`
+              : "Upload Media Assets"}
+          </h3>
+
+          <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
+            {files
+              ? "Click confirm to save"
+              : "Click to browse images"}
+          </p>
+        </label>
+      </div>
+
+      <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '2rem' }}>
+        <h3 style={{ marginBottom: '1.5rem' }}>Gallery Assets</h3>
+
+        <div className="grid-gallery">
+          {photos.slice(0, visibleCount).map(p => (
+            <div key={p.id} className="asset-card">
+              <img
+                src={p.compressedUrl + "=s500"}
+                alt="Asset"
+                style={{ cursor: 'zoom-in' }}
+                onClick={() => setPreviewPhoto(p)}
+                loading="lazy"
+              />
+
+              <div className="asset-overlay">
+                <button
+                  onClick={() => setPreviewPhoto(p)}
+                  className="overlay-action-btn"
+                >
+                  View
+                </button>
+              </div>
+            </div>
+          ))}
+
+          {photos.length === 0 && (
+            <div style={{
+              gridColumn: '1/-1',
+              textAlign: 'center',
+              padding: '4rem',
+              color: 'var(--text-muted)',
+              fontStyle: 'italic'
+            }}>
+              No photos found.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default FolderPage;

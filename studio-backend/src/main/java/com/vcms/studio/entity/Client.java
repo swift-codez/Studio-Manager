@@ -3,13 +3,13 @@ package com.vcms.studio.entity;
 import com.vcms.studio.enums.ClientType;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Entity
 @Table(name = "client")
 public class Client {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne
@@ -26,6 +26,17 @@ public class Client {
     private String email;
 
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @PrePersist
+    public void generateId() {
+        if (this.id == null) {
+            this.id = generateRandomId();
+        }
+    }
+
+    private Long generateRandomId() {
+        return ThreadLocalRandom.current().nextLong(10000L, 1000000L);
+    }
 
     public Long getId() { return id; }
 

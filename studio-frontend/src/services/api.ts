@@ -19,7 +19,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
       localStorage.removeItem('token');
       // Only redirect if we're not already on login/signup or a public route
       if (!window.location.pathname.includes('/login') && 

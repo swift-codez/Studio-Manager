@@ -4,6 +4,9 @@ import com.vcms.studio.entity.AccessToken;
 import com.vcms.studio.enums.AccessType;
 import com.vcms.studio.service.AccessTokenService;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
 @CrossOrigin(origins = "http://localhost:3000")
 @RestController
 @RequestMapping("/api/access-tokens")

@@ -2,6 +2,8 @@ package com.vcms.studio.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.concurrent.ThreadLocalRandom;
+
 import com.vcms.studio.enums.AccessType;
 
 
@@ -10,8 +12,18 @@ import com.vcms.studio.enums.AccessType;
 public class AccessToken {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @PrePersist
+    public void generateId() {
+        if (this.id == null) {
+            this.id = generateRandomId();
+        }
+    }
+
+    private Long generateRandomId() {
+        return ThreadLocalRandom.current().nextLong(10000L, 1000000L);
+    }
 
     @ManyToOne
     @JoinColumn(name = "event_id", nullable = false)

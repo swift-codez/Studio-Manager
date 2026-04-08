@@ -2,13 +2,13 @@ package com.vcms.studio.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Entity
 @Table(name = "folder")
 public class Folder {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne
@@ -23,6 +23,17 @@ public class Folder {
 
     @Column(name = "drive_folder_id")
     private String driveFolderId;
+
+    @PrePersist
+    public void generateId() {
+        if (this.id == null) {
+            this.id = generateRandomId();
+        }
+    }
+
+    private Long generateRandomId() {
+        return ThreadLocalRandom.current().nextLong(10000L, 1000000L);
+    }
 
     public String getDriveFolderId() {
         return driveFolderId;

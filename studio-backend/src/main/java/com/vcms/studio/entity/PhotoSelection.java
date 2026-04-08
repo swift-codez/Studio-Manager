@@ -3,6 +3,7 @@ package com.vcms.studio.entity;
 import com.vcms.studio.enums.SelectionStatus;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Entity
 @Table(
@@ -13,8 +14,18 @@ import java.time.LocalDateTime;
 public class PhotoSelection {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @PrePersist
+    public void generateId() {
+        if (this.id == null) {
+            this.id = generateRandomId();
+        }
+    }
+
+    private Long generateRandomId() {
+        return ThreadLocalRandom.current().nextLong(10000L, 1000000L);
+    }
 
     @ManyToOne
     private Photo photo;

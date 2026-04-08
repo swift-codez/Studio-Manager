@@ -2,6 +2,7 @@ package com.vcms.studio.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Entity
 @Table(name = "google_drive_account")
@@ -11,8 +12,18 @@ public class GoogleDriveAccount {
     @JoinColumn(name = "photographer_id")
     private Photographer photographer;
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @PrePersist
+    public void generateId() {
+        if (this.id == null) {
+            this.id = generateRandomId();
+        }
+    }
+
+    private Long generateRandomId() {
+        return ThreadLocalRandom.current().nextLong(10000L, 1000000L);
+    }
 
     private String googleUserId;
 

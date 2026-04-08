@@ -4,17 +4,21 @@ import com.vcms.studio.entity.*;
 import com.vcms.studio.repository.*;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class FolderService {
+
+    private final GoogleDriveService driveService;
 
     private final FolderRepository folderRepo;
     private final EventRepository eventRepo;
 
     public FolderService(FolderRepository folderRepo,
-                         EventRepository eventRepo) {
+                         EventRepository eventRepo, GoogleDriveService driveService ) {
         this.folderRepo = folderRepo;
         this.eventRepo = eventRepo;
+        this.driveService = driveService;
     }
 
     public Folder createFolder(Long eventId, String name) {
@@ -31,6 +35,9 @@ public class FolderService {
     }
 
     public Folder getFolderById(Long folderId) {
+
+        //
+        driveService.makeFolderPublic(folderId);
         return folderRepo.findById(folderId)
                 .orElseThrow(() -> new RuntimeException("Folder not found"));
     }

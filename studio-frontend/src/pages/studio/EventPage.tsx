@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams , Link } from "react-router-dom";
 import api from "../../services/api";
 
 const EventPage: React.FC = () => {
@@ -59,7 +59,7 @@ const EventPage: React.FC = () => {
         <div>
           <h2 style={{ margin: 0 }}>Event Management</h2>
           <span style={{ color: 'var(--text-muted)' }}>Organize folders and share access</span>
-        </div>
+        </div>    
         <div style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '5px 15px', borderRadius: '20px', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.2)', fontSize: '0.8rem' }}>
           ID: {id}
         </div>
@@ -103,8 +103,8 @@ const EventPage: React.FC = () => {
               <label className="label-text">Access Type</label>
               <select value={accessType} onChange={e => setAccessType(e.target.value)}>
                 <option value="CLIENT">Client (Selection Mode)</option>
-                <option value="SELF">Self (Admin View)</option>
-                <option value="FULL">Full Access</option>
+                <option value="SELF" disabled>Selfie (coming soon)</option>
+                <option value="FULL" disabled>Full (coming soon)</option>
               </select>
             </div>
 

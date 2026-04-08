@@ -9,7 +9,7 @@ const FolderPage: React.FC = () => {
   const [files, setFiles] = useState<FileList | null>(null);
   const [uploading, setUploading] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<any>(null);
-  const [visibleCount, setVisibleCount] = useState(30);
+  const [visibleCount, setVisibleCount] = useState(10);
 
   const loadPhotos = async () => {
     try {
@@ -34,7 +34,7 @@ const FolderPage: React.FC = () => {
       if (
         window.innerHeight + window.scrollY >= document.body.offsetHeight - 500
       ) {
-        setVisibleCount(prev => prev + 30);
+        setVisibleCount(prev => prev + 10);
       }
     };
 
@@ -71,21 +71,57 @@ const FolderPage: React.FC = () => {
 
     setUploading(true);
 
-    const CHUNK_SIZE = 5;
+    const CHUNK_SIZE = 3;
+    const DELAY = 400;
     const fileArray = Array.from(files);
 
     try {
+      // for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
+      //   const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+
+      //   const formData = new FormData();
+      //   formData.append("folderId", id!);
+      //   chunk.forEach(file => formData.append("files", file));
+
+      //   await api.post("/api/photos/upload", formData, {
+      //     headers: { "Content-Type": "multipart/form-data" }
+      //   });
+
+      // }
+
       for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
-        const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+      const chunk = fileArray.slice(i, i + CHUNK_SIZE);
 
-        const formData = new FormData();
-        formData.append("folderId", id!);
-        chunk.forEach(file => formData.append("files", file));
+      const formData = new FormData();
+      formData.append("folderId", id!);
+      chunk.forEach(file => formData.append("files", file));
 
-        await api.post("/api/photos/upload", formData, {
-          headers: { "Content-Type": "multipart/form-data" }
-        });
+      let success = false;
+      let retries = 0;
+
+      // 🔥 RETRY LOGIC (IMPORTANT)
+      while (!success && retries < 3) {
+        try {
+          await api.post("/api/photos/upload", formData, {
+            headers: { "Content-Type": "multipart/form-data" }
+          });
+
+          success = true;
+
+        } catch (err: any) {
+          if (err.response?.status === 429) {
+            console.warn("429 hit, retrying...");
+            await new Promise(res => setTimeout(res, 1000 * (retries + 1)));
+            retries++;
+          } else {
+            throw err;
+          }
+        }
       }
+
+      // 🔥 DELAY BETWEEN CHUNKS (VERY IMPORTANT)
+      await new Promise(res => setTimeout(res, DELAY));
+    }
 
       alert("Upload completed");
       setFiles(null);
@@ -232,12 +268,12 @@ const FolderPage: React.FC = () => {
         <h3 style={{ marginBottom: '1.5rem' }}>Gallery Assets</h3>
 
         <div className="grid-gallery">
-          {photos.slice(0, visibleCount).map(p => (
+          {photos.slice(0, visibleCount).map((p, index) => (
             <div key={p.id} className="asset-card">
               <img
-                src={p.compressedUrl + "=s500"}
+                src={p.compressedUrl + "=s300"}
                 alt="Asset"
-                style={{ cursor: 'zoom-in' }}
+                style={{ animationDelay: `${index * 50}ms` }}
                 onClick={() => setPreviewPhoto(p)}
                 loading="lazy"
               />

@@ -31,10 +31,10 @@ import java.util.Map;
 
 @Service
 public class GoogleDriveService {
-    @Value("${google.client.id}")
+    @Value("${GOOGLE_CLIENT_ID}")
     private String clientId;
 
-    @Value("${google.client.secret}")
+    @Value("${GOOGLE_CLIENT_SECRET}")
     private String clientSecret;
 
     @Autowired
@@ -120,6 +120,26 @@ public class GoogleDriveService {
         }
     }
 
+    //MAKE THE FOLDER PUBLIC
+
+    public void makeFolderPublic(Long folderId) {
+        try {
+            Drive drive = getDriveForCurrentUser();
+
+            com.google.api.services.drive.model.Permission permission =
+                    new com.google.api.services.drive.model.Permission()
+                            .setType("anyone")
+                            .setRole("reader");
+
+            drive.permissions()
+                    .create(String.valueOf(folderId), permission)
+                    .execute();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     // Upload original image
     public String uploadOriginal(MultipartFile file, String driveFolderId) {
 
@@ -170,17 +190,17 @@ public class GoogleDriveService {
                             .execute();
 
 // MAKE FILE PUBLIC (FIXED)
-            com.google.api.services.drive.model.Permission permission =
-                    new com.google.api.services.drive.model.Permission();
-
-            permission.setType("anyone");
-            permission.setRole("reader");
-            permission.setAllowFileDiscovery(false); // ✅ VERY IMPORTANT
-
-            drive.permissions()
-                    .create(uploaded.getId(), permission)
-                    .setSupportsAllDrives(true)       // ✅ IMPORTANT
-                    .execute();
+//            com.google.api.services.drive.model.Permission permission =
+//                    new com.google.api.services.drive.model.Permission();
+//
+//            permission.setType("anyone");
+//            permission.setRole("reader");
+//            permission.setAllowFileDiscovery(false); // ✅ VERY IMPORTANT
+//
+//            drive.permissions()
+//                    .create(uploaded.getId(), permission)
+//                    .setSupportsAllDrives(true)       // ✅ IMPORTANT
+//                    .execute();
 
             // DEBUG (optional but useful)
             System.out.println("UPLOADED FILE ID: " + uploaded.getId());
@@ -234,14 +254,14 @@ public class GoogleDriveService {
                             .execute();
 
             // STEP 4: Make public
-            com.google.api.services.drive.model.Permission permission =
-                    new com.google.api.services.drive.model.Permission()
-                            .setType("anyone")
-                            .setRole("reader");
-
-            drive.permissions()
-                    .create(uploaded.getId(), permission)
-                    .execute();
+//            com.google.api.services.drive.model.Permission permission =
+//                    new com.google.api.services.drive.model.Permission()
+//                            .setType("anyone")
+//                            .setRole("reader");
+//
+//            drive.permissions()
+//                    .create(uploaded.getId(), permission)
+//                    .execute();
 
             return uploaded.getId();
 

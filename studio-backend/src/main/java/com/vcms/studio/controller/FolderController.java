@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
+
 @CrossOrigin(origins = {"http://localhost:3000","http://localhost:5173"})
 @RestController
 @RequestMapping("/api/folders")
@@ -27,6 +29,7 @@ public class FolderController {
                          @RequestParam String name) {
 
         return service.createFolder(eventId, name);
+
     }
 
     @GetMapping("/event/{eventId}")

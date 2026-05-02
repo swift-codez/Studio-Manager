@@ -9,7 +9,8 @@ const FolderPage: React.FC = () => {
   const [files, setFiles] = useState<FileList | null>(null);
   const [uploading, setUploading] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<any>(null);
-  const [visibleCount, setVisibleCount] = useState(10);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   const loadPhotos = async () => {
     try {
@@ -22,19 +23,18 @@ const FolderPage: React.FC = () => {
 
   useEffect(() => {
     loadPhotos();
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("driveConnected")) {
-      alert("Google Drive connected successfully");
-    }
   }, [id]);
+
+  useEffect(() => {
+    setPreviewLoaded(false);
+  }, [previewPhoto]);
 
   useEffect(() => {
     const handleScroll = () => {
       if (
         window.innerHeight + window.scrollY >= document.body.offsetHeight - 500
       ) {
-        setVisibleCount(prev => prev + 10);
+        setVisibleCount(prev => prev + 12);
       }
     };
 
@@ -42,16 +42,15 @@ const FolderPage: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const getRealUrl = (url: string) => url.replace(/=s\d+/, "=s0");
+
   const ensureDriveConnected = async () => {
     try {
       const res = await api.get("/api/drive/status");
 
       if (!res.data.connected) {
         const token = localStorage.getItem("token");
-
-        window.location.href =
-          `http://localhost:8080/api/drive/connect?token=${token}`;
-
+        window.location.href = `http://localhost:8080/api/drive/connect?token=${token}`, "_blank";
         return false;
       }
 
@@ -76,52 +75,35 @@ const FolderPage: React.FC = () => {
     const fileArray = Array.from(files);
 
     try {
-      // for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
-      //   const chunk = fileArray.slice(i, i + CHUNK_SIZE);
-
-      //   const formData = new FormData();
-      //   formData.append("folderId", id!);
-      //   chunk.forEach(file => formData.append("files", file));
-
-      //   await api.post("/api/photos/upload", formData, {
-      //     headers: { "Content-Type": "multipart/form-data" }
-      //   });
-
-      // }
-
       for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
-      const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+        const chunk = fileArray.slice(i, i + CHUNK_SIZE);
 
-      const formData = new FormData();
-      formData.append("folderId", id!);
-      chunk.forEach(file => formData.append("files", file));
+        const formData = new FormData();
+        formData.append("folderId", id!);
+        chunk.forEach(file => formData.append("files", file));
 
-      let success = false;
-      let retries = 0;
+        let success = false;
+        let retries = 0;
 
-      // 🔥 RETRY LOGIC (IMPORTANT)
-      while (!success && retries < 3) {
-        try {
-          await api.post("/api/photos/upload", formData, {
-            headers: { "Content-Type": "multipart/form-data" }
-          });
-
-          success = true;
-
-        } catch (err: any) {
-          if (err.response?.status === 429) {
-            console.warn("429 hit, retrying...");
-            await new Promise(res => setTimeout(res, 1000 * (retries + 1)));
-            retries++;
-          } else {
-            throw err;
+        while (!success && retries < 3) {
+          try {
+            await api.post("/api/photos/upload", formData, {
+              headers: { "Content-Type": "multipart/form-data" }
+            });
+            success = true;
+          } catch (err: any) {
+            if (err.response?.status === 429) {
+              console.warn("429 hit, retrying...");
+              await new Promise(res => setTimeout(res, 1000 * (retries + 1)));
+              retries++;
+            } else {
+              throw err;
+            }
           }
         }
-      }
 
-      // 🔥 DELAY BETWEEN CHUNKS (VERY IMPORTANT)
-      await new Promise(res => setTimeout(res, DELAY));
-    }
+        await new Promise(res => setTimeout(res, DELAY));
+      }
 
       alert("Upload completed");
       setFiles(null);
@@ -137,18 +119,23 @@ const FolderPage: React.FC = () => {
 
   const handleDownloadAll = () => {
     const token = localStorage.getItem("token");
-
     const url = `http://localhost:8080/api/folders/${id}/download-zip?token=${token}`;
-
     const link = document.createElement("a");
     link.href = url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
+
+  useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("driveConnected")) {
+    alert("Google Drive connected successfully!");
+    window.history.replaceState({}, "", "/dashboard"); // clean up the URL
+  }
+}, []);
 
   return (
     <div className="fade-in">
@@ -162,9 +149,15 @@ const FolderPage: React.FC = () => {
               ×
             </button>
 
+            {!previewLoaded && (
+              <div style={{ color: "white", padding: "2rem" }}>Loading...</div>
+            )}
+
             <img
-              src={previewPhoto.originalUrl + "=s2000"}
+              src={getRealUrl(previewPhoto.originalUrl)}
               alt="Preview"
+              onLoad={() => setPreviewLoaded(true)}
+              style={{ display: previewLoaded ? "block" : "none" }}
             />
           </div>
         </div>
@@ -271,7 +264,7 @@ const FolderPage: React.FC = () => {
           {photos.slice(0, visibleCount).map((p, index) => (
             <div key={p.id} className="asset-card">
               <img
-                src={p.compressedUrl + "=s300"}
+                src={getRealUrl(p.compressedUrl)}
                 alt="Asset"
                 style={{ animationDelay: `${index * 50}ms` }}
                 onClick={() => setPreviewPhoto(p)}

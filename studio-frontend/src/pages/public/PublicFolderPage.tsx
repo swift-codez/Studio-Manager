@@ -11,7 +11,8 @@ const PublicFolderPage: React.FC = () => {
   const [folder, setFolder] = useState<any>(null);
   const [accessType, setAccessType] = useState<string | null>(null);
   const [previewPhoto, setPreviewPhoto] = useState<any>(null);
-  const [visibleCount, setVisibleCount] = useState(30);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(1);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -25,7 +26,7 @@ const PublicFolderPage: React.FC = () => {
         const photosRes = await api.get(
           `/api/public/folder/${token}/${folderId}`
         );
-        setPhotos(photosRes.data); // now contains URLs already
+        setPhotos(photosRes.data);
 
         const selRes = await api.get(
           `/api/selections/folder/${folderId}/${token}`
@@ -51,14 +52,20 @@ const PublicFolderPage: React.FC = () => {
         document.body.offsetHeight - 500;
 
       if (nearBottom) {
-        setVisibleCount((prev) => prev + 30);
+        setVisibleCount((prev) => prev + 12);
       }
     };
 
     window.addEventListener("scroll", handleScroll);
-
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Reset loaded state when preview photo changes
+  useEffect(() => {
+    setPreviewLoaded(false);
+  }, [previewPhoto]);
+
+  const getRealUrl = (url: string) => url.replace(/=s\d+/, "=s0");
 
   const canSelect =
     accessType === "CLIENT" && !folder?.name?.endsWith("-selected");
@@ -68,7 +75,6 @@ const PublicFolderPage: React.FC = () => {
       await api.post("/api/selections", null, {
         params: { photoId, token, status },
       });
-
       setSelections((prev) => ({ ...prev, [photoId]: status }));
     } catch (err) {
       alert("Action failed");
@@ -101,9 +107,15 @@ const PublicFolderPage: React.FC = () => {
               ×
             </button>
 
+            {!previewLoaded && (
+              <div style={{ color: "white", padding: "2rem" }}>Loading...</div>
+            )}
+
             <img
-              src={previewPhoto.originalUrl}
+              src={getRealUrl(previewPhoto.originalUrl)}
               alt="Preview"
+              onLoad={() => setPreviewLoaded(true)}
+              style={{ display: previewLoaded ? "block" : "none" }}
             />
           </div>
         </div>
@@ -171,7 +183,7 @@ const PublicFolderPage: React.FC = () => {
                 onClick={() => setPreviewPhoto(p)}
               >
                 <img
-                  src={p.compressedUrl}
+                  src={getRealUrl(p.compressedUrl)}
                   alt="Asset"
                   loading="lazy"
                 />

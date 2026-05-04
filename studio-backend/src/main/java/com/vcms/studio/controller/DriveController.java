@@ -4,10 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vcms.studio.entity.GoogleDriveAccount;
 import com.vcms.studio.entity.Photographer;
-import com.vcms.studio.repository.GoogleDriveAccountRepository;
 import com.vcms.studio.repository.PhotographerRepository;
-import com.vcms.studio.service.GoogleDriveService;
 import com.vcms.studio.security.JWTService;
+import com.vcms.studio.service.StorageService;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,20 +22,17 @@ import java.util.Map;
 @RequestMapping("/api/drive")
 public class DriveController {
 
-    private final GoogleDriveAccountRepository driveRepo;
     private final PhotographerRepository photographerRepo;
-    private final GoogleDriveService googleDriveService;
+    private final StorageService storageService;
     private final JWTService jwtService;
 
     public DriveController(
-            GoogleDriveAccountRepository driveRepo,
             PhotographerRepository photographerRepo,
-            GoogleDriveService googleDriveService,
+            StorageService storageService,
             JWTService jwtService
     ) {
-        this.driveRepo = driveRepo;
         this.photographerRepo = photographerRepo;
-        this.googleDriveService = googleDriveService;
+        this.storageService = storageService;
         this.jwtService = jwtService;
     }
 
@@ -49,12 +45,9 @@ public class DriveController {
     @Value("${google.redirect.uri}")
     private String redirectUri;
 
-    // -----------------------------
-    // Step 1: Generate OAuth URL
-    // -----------------------------
     @GetMapping("/connect")
     public void connect(@RequestParam String token,
-                        HttpServletResponse response) throws IOException, IOException {
+                        HttpServletResponse response) throws IOException {
 
         String scope = "https://www.googleapis.com/auth/drive.file";
 
@@ -70,22 +63,16 @@ public class DriveController {
         response.sendRedirect(url);
     }
 
-    // -----------------------------
-    // Step 2: Google redirects here
-    // -----------------------------
     @GetMapping("/callback")
     public ResponseEntity<Object> callback(
             @RequestParam String code,
             @RequestParam String state
     ) throws Exception {
 
-        // state contains JWT token
         String token = state;
-
         String email = jwtService.extractUsername(token);
 
         RestTemplate restTemplate = new RestTemplate();
-
         String tokenUrl = "https://oauth2.googleapis.com/token";
 
         Map<String, String> body = new HashMap<>();
@@ -97,63 +84,44 @@ public class DriveController {
 
         ObjectMapper mapper = new ObjectMapper();
 
-        String response = restTemplate.postForObject(
-                tokenUrl,
-                body,
-                String.class
-        );
-
+        String response = restTemplate.postForObject(tokenUrl, body, String.class);
         JsonNode json = mapper.readTree(response);
 
         String accessToken = json.get("access_token").asText();
-        String refreshToken = json.get("refresh_token").asText();
+        String refreshToken = json.has("refresh_token")
+                ? json.get("refresh_token").asText()
+                : null;
         long expiresIn = json.get("expires_in").asLong();
 
         Photographer photographer =
-                photographerRepo.findByEmail(email)
-                        .orElseThrow();
+                photographerRepo.findByEmail(email).orElseThrow();
 
-        // Create root folder
-        String rootFolderId =
-                googleDriveService.createRootFolder(accessToken);
+        String rootFolderId = storageService.createRootFolder(accessToken);
 
-        // Save Drive account
         GoogleDriveAccount account = new GoogleDriveAccount();
         account.setAccessToken(accessToken);
         account.setRefreshToken(refreshToken);
         account.setRootFolderId(rootFolderId);
         account.setPhotographer(photographer);
-        account.setExpiresAt(
-                System.currentTimeMillis() + (expiresIn * 1000)
-        );
+        account.setExpiresAt(System.currentTimeMillis() + (expiresIn * 1000));
 
-        driveRepo.save(account);
+        storageService.saveDriveAccount(account);
 
         return ResponseEntity
                 .status(302)
-                .header("Location", "http://localhost:5173/drive-connected")
+                .header("Location", "http://localhost:3000/folder?driveConnected=true")
                 .build();
     }
 
-    // -----------------------------
-    // Check if drive is connected
-    // -----------------------------
     @GetMapping("/status")
     public Map<String, Object> driveStatus(
             @RequestHeader("Authorization") String authHeader
     ) {
-
         String token = authHeader.replace("Bearer ", "");
-
         String email = jwtService.extractUsername(token);
 
-        GoogleDriveAccount account =
-                driveRepo.findByPhotographerEmail(email)
-                        .orElse(null);
-
         Map<String, Object> response = new HashMap<>();
-
-        response.put("connected", account != null);
+        response.put("connected", storageService.isDriveConnected(email));
 
         return response;
     }

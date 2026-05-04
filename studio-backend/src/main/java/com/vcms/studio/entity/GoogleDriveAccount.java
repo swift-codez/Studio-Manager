@@ -103,6 +103,4 @@ public class GoogleDriveAccount {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
-
-    // getters setters
 }

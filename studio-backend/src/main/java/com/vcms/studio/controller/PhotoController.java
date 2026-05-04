@@ -4,10 +4,9 @@ import com.vcms.studio.dto.PublicPhotoDTO;
 import com.vcms.studio.entity.Photo;
 import com.vcms.studio.repository.AccessTokenRepository;
 import com.vcms.studio.service.PhotoService;
-
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 

@@ -19,37 +19,32 @@ public class PhotoService {
 
     private final PhotoRepository photoRepo;
     private final FolderRepository folderRepo;
-    private final GoogleDriveService googleDriveService;
+    private final GoogleDriveService driveService;
+    private final B2StorageService b2Service;
 
     public PhotoService(
             PhotoRepository photoRepo,
             FolderRepository folderRepo,
-            GoogleDriveService googleDriveService
+            GoogleDriveService driveService,
+            B2StorageService b2Service
     ) {
         this.photoRepo = photoRepo;
         this.folderRepo = folderRepo;
-        this.googleDriveService = googleDriveService;
+        this.driveService = driveService;
+        this.b2Service = b2Service;
     }
 
-    //RETRY
     private String uploadWithRetry(UploadTask task) throws Exception {
-
         int retries = 3;
-
         for (int i = 0; i < retries; i++) {
             try {
                 return task.run();
             } catch (Exception e) {
-
                 if (i == retries - 1) throw e;
-
                 System.out.println("Retrying upload... " + (i + 1));
-
-                //wait before retry
                 Thread.sleep(2000);
             }
         }
-
         throw new RuntimeException("Upload failed after retries");
     }
 
@@ -61,38 +56,17 @@ public class PhotoService {
     @Transactional
     public void uploadPhotos(Long folderId, MultipartFile[] files) {
 
-        Folder folder =
-                folderRepo.findById(folderId)
-                        .orElseThrow();
-
+        Folder folder = folderRepo.findById(folderId).orElseThrow();
         Event event = folder.getEvent();
         Client client = event.getClient();
 
-        // STEP 1: Ensure folder hierarchy
-        String clientsFolderId =
-                googleDriveService.getOrCreateClientsFolder();
+        // STEP 1: Ensure Drive folder hierarchy for originals
+        String clientsFolderId = driveService.getOrCreateClientsFolder();
+        String clientFolderId = driveService.findOrCreateFolder(client.getName(), clientsFolderId);
+        String eventFolderId = driveService.findOrCreateFolder(event.getName(), clientFolderId);
 
-        String clientFolderId =
-                googleDriveService.findOrCreateDriveFolder(
-                        client.getName(),
-                        clientsFolderId
-                );
-
-        String eventFolderId =
-                googleDriveService.findOrCreateDriveFolder(
-                        event.getName(),
-                        clientFolderId
-                );
-
-        // STEP 2: Create folder if not exists
         if (folder.getDriveFolderId() == null) {
-
-            String driveFolderId =
-                    googleDriveService.findOrCreateDriveFolder(
-                            folder.getName(),
-                            eventFolderId
-                    );
-
+            String driveFolderId = driveService.findOrCreateFolder(folder.getName(), eventFolderId);
             folder.setDriveFolderId(driveFolderId);
             folderRepo.save(folder);
         }
@@ -103,32 +77,30 @@ public class PhotoService {
             throw new RuntimeException("Drive folder not initialized properly");
         }
 
-        // STEP 3: Upload files safely
+        // STEP 2: Upload files
         for (MultipartFile file : files) {
 
             if (file.isEmpty()) continue;
 
             try {
 
-                // Upload original (with retry)
+                // Original → Drive (for zip download)
                 String originalFileId = uploadWithRetry(() ->
-                        googleDriveService.uploadOriginal(file, driveFolderId)
+                        driveService.uploadOriginal(file, driveFolderId)
                 );
 
-                // Upload compressed (with retry)
-                String compressedFileId = uploadWithRetry(() ->
-                        googleDriveService.uploadCompressed(file, driveFolderId)
+                // Compressed → B2 (for display, returns full URL)
+                String compressedUrl = uploadWithRetry(() ->
+                        b2Service.uploadCompressed(file, driveFolderId)
                 );
 
-                // Save in DB
                 Photo photo = new Photo();
                 photo.setFolder(folder);
-                photo.setOriginalUrl(originalFileId);
-                photo.setCompressedUrl(compressedFileId);
+                photo.setOriginalUrl(originalFileId);      // Drive file ID
+                photo.setCompressedUrl(compressedUrl);     // Full B2 URL
 
                 photoRepo.save(photo);
 
-                //prevents Google rate limit
                 Thread.sleep(500);
 
             } catch (Exception e) {
@@ -138,7 +110,6 @@ public class PhotoService {
         }
     }
 
-    // INTERNAL PHOTOS
     public List<Photo> getPhotos(Long folderId) {
         return photoRepo.findByFolderId(folderId);
     }
@@ -147,38 +118,21 @@ public class PhotoService {
         return photoRepo.findById(id).orElseThrow();
     }
 
-    // PUBLIC PHOTOS
     public List<PublicPhotoDTO> getPhotosForPublic(String tokenValue, Long folderId) {
 
-        AccessToken token =
-                tokenRepo.findByToken(tokenValue)
-                        .orElseThrow();
+        AccessToken token = tokenRepo.findByToken(tokenValue).orElseThrow();
+        Folder folder = folderRepo.findById(folderId).orElseThrow();
 
-        Folder folder =
-                folderRepo.findById(folderId)
-                        .orElseThrow();
-
-        if (!folder.getEvent().getId()
-                .equals(token.getEvent().getId())) {
+        if (!folder.getEvent().getId().equals(token.getEvent().getId())) {
             throw new RuntimeException("Invalid folder access");
         }
 
         List<Photo> photos = photoRepo.findByFolderId(folderId);
 
-        return photos.stream().map(photo -> {
-
-            String compressed =
-                    "https://lh3.googleusercontent.com/d/" + photo.getCompressedUrl();
-
-            String original =
-                    "https://lh3.googleusercontent.com/d/" + photo.getOriginalUrl();
-
-            return new PublicPhotoDTO(
-                    photo.getId(),
-                    compressed,
-                    original
-            );
-
-        }).toList();
+        return photos.stream().map(photo -> new PublicPhotoDTO(
+                photo.getId(),
+                photo.getCompressedUrl(),   // already full B2 URL
+                "https://lh3.googleusercontent.com/d/" + photo.getOriginalUrl()
+        )).toList();
     }
 }

@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Primary;
 
 import java.io.ByteArrayInputStream;
 import java.util.Collections;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 @Service
+@Primary
 public class GoogleDriveService {
     @Value("${GOOGLE_CLIENT_ID}")
     private String clientId;

@@ -50,7 +50,7 @@ const FolderPage: React.FC = () => {
 
       if (!res.data.connected) {
         const token = localStorage.getItem("token");
-        window.location.href = `http://localhost:8080/api/drive/connect?token=${token}`, "_blank";
+        window.location.href = `http://localhost:8080/api/drive/connect?token=${token}`;
         return false;
       }
 
@@ -154,7 +154,7 @@ const FolderPage: React.FC = () => {
             )}
 
             <img
-              src={getRealUrl(previewPhoto.originalUrl)}
+              src={previewPhoto.compressedUrl}
               alt="Preview"
               onLoad={() => setPreviewLoaded(true)}
               style={{ display: previewLoaded ? "block" : "none" }}
@@ -264,11 +264,10 @@ const FolderPage: React.FC = () => {
           {photos.slice(0, visibleCount).map((p, index) => (
             <div key={p.id} className="asset-card">
               <img
-                src={getRealUrl(p.compressedUrl)}
+                src={p.compressedUrl}
                 alt="Asset"
                 style={{ animationDelay: `${index * 50}ms` }}
                 onClick={() => setPreviewPhoto(p)}
-                loading="lazy"
               />
 
               <div className="asset-overlay">

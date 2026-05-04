@@ -12,7 +12,7 @@ const PublicFolderPage: React.FC = () => {
   const [accessType, setAccessType] = useState<string | null>(null);
   const [previewPhoto, setPreviewPhoto] = useState<any>(null);
   const [previewLoaded, setPreviewLoaded] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -23,14 +23,10 @@ const PublicFolderPage: React.FC = () => {
         const accessRes = await api.get(`/api/public/${token}`);
         setAccessType(accessRes.data.accessType);
 
-        const photosRes = await api.get(
-          `/api/public/folder/${token}/${folderId}`
-        );
+        const photosRes = await api.get(`/api/public/folder/${token}/${folderId}`);
         setPhotos(photosRes.data);
 
-        const selRes = await api.get(
-          `/api/selections/folder/${folderId}/${token}`
-        );
+        const selRes = await api.get(`/api/selections/folder/${folderId}/${token}`);
 
         const map: Record<number, string> = {};
         selRes.data.forEach((s: any) => {
@@ -48,24 +44,18 @@ const PublicFolderPage: React.FC = () => {
   useEffect(() => {
     const handleScroll = () => {
       const nearBottom =
-        window.innerHeight + window.scrollY >=
-        document.body.offsetHeight - 500;
-
+        window.innerHeight + window.scrollY >= document.body.offsetHeight - 500;
       if (nearBottom) {
         setVisibleCount((prev) => prev + 12);
       }
     };
-
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Reset loaded state when preview photo changes
   useEffect(() => {
     setPreviewLoaded(false);
   }, [previewPhoto]);
-
-  const getRealUrl = (url: string) => url.replace(/=s\d+/, "=s0");
 
   const canSelect =
     accessType === "CLIENT" && !folder?.name?.endsWith("-selected");
@@ -93,17 +83,10 @@ const PublicFolderPage: React.FC = () => {
 
   return (
     <div className="fade-in">
-      {/* PREVIEW */}
       {previewPhoto && (
         <div className="image-lightbox" onClick={() => setPreviewPhoto(null)}>
-          <div
-            className="lightbox-content"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="lightbox-close"
-              onClick={() => setPreviewPhoto(null)}
-            >
+          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <button className="lightbox-close" onClick={() => setPreviewPhoto(null)}>
               ×
             </button>
 
@@ -112,7 +95,7 @@ const PublicFolderPage: React.FC = () => {
             )}
 
             <img
-              src={getRealUrl(previewPhoto.originalUrl)}
+              src={previewPhoto.compressedUrl}
               alt="Preview"
               onLoad={() => setPreviewLoaded(true)}
               style={{ display: previewLoaded ? "block" : "none" }}
@@ -121,7 +104,6 @@ const PublicFolderPage: React.FC = () => {
         </div>
       )}
 
-      {/* HEADER */}
       <div
         style={{
           display: "flex",
@@ -132,18 +114,13 @@ const PublicFolderPage: React.FC = () => {
       >
         <div>
           <h2 style={{ margin: 0 }}>Gallery</h2>
-          <span style={{ color: "var(--text-muted)" }}>
-            {photos.length} Photos
-          </span>
+          <span style={{ color: "var(--text-muted)" }}>{photos.length} Photos</span>
         </div>
 
         {canSelect && (
           <div style={{ display: "flex", gap: "10px" }}>
             {!selectionMode ? (
-              <button
-                className="btn-secondary"
-                onClick={() => setSelectionMode(true)}
-              >
+              <button className="btn-secondary" onClick={() => setSelectionMode(true)}>
                 {Object.values(selections).includes("SELECTED")
                   ? "Refine Selection"
                   : "Start Selection"}
@@ -157,7 +134,6 @@ const PublicFolderPage: React.FC = () => {
         )}
       </div>
 
-      {/* GRID */}
       <div className="grid-gallery">
         {photos.slice(0, visibleCount).map((p) => {
           const isSelected = selections[p.id] === "SELECTED";
@@ -175,18 +151,10 @@ const PublicFolderPage: React.FC = () => {
               }}
             >
               <div
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  cursor: "zoom-in",
-                }}
+                style={{ position: "relative", width: "100%", cursor: "zoom-in" }}
                 onClick={() => setPreviewPhoto(p)}
               >
-                <img
-                  src={getRealUrl(p.compressedUrl)}
-                  alt="Asset"
-                  loading="lazy"
-                />
+                <img src={p.compressedUrl} alt="Asset" />
               </div>
 
               <div
@@ -204,9 +172,7 @@ const PublicFolderPage: React.FC = () => {
                       style={{
                         flex: 1,
                         padding: "10px",
-                        background: isSelected
-                          ? "#10b981"
-                          : "var(--bg-input)",
+                        background: isSelected ? "#10b981" : "var(--bg-input)",
                         color: "white",
                         border: "none",
                         borderRadius: "8px",
@@ -223,9 +189,7 @@ const PublicFolderPage: React.FC = () => {
                       style={{
                         flex: 1,
                         padding: "10px",
-                        background: isSkipped
-                          ? "#4b5563"
-                          : "var(--bg-input)",
+                        background: isSkipped ? "#4b5563" : "var(--bg-input)",
                         color: "white",
                         border: "none",
                         borderRadius: "8px",
@@ -240,9 +204,7 @@ const PublicFolderPage: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: "center" }}>
                     {isSelected && (
-                      <div className="badge-selected">
-                        ✔ Selection Confirmed
-                      </div>
+                      <div className="badge-selected">✔ Selection Confirmed</div>
                     )}
                   </div>
                 )}

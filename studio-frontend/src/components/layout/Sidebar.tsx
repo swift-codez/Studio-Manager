@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -51,6 +50,7 @@ interface SidebarSectionProps {
 }
 
 const SidebarSection: React.FC<SidebarSectionProps> = ({ title, children, collapsed }) => (
+  
   <div style={{ marginBottom: collapsed ? '1rem' : '1.75rem' }}>
     {!collapsed && (
       <div style={{
@@ -80,6 +80,7 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
+  const photographerId = localStorage.getItem("photographerId");
   return (
     <>
       <div className={`sidebar-overlay ${isOpen ? 'visible' : ''}`} onClick={onClose} />
@@ -134,7 +135,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isCollapsed, onToggl
           </SidebarSection>
 
           <SidebarSection title="System" collapsed={isCollapsed}>
-            <SidebarItem to="/profile" label="Settings" icon="⚙️" collapsed={isCollapsed} onClick={onClose} />
+            <SidebarItem to={`/profile/${photographerId}`} label="Settings" icon="⚙️" collapsed={isCollapsed} onClick={onClose} />
             <SidebarItem to="/support" label="Support" icon="💬" collapsed={isCollapsed} onClick={onClose} />
           </SidebarSection>
         </div>

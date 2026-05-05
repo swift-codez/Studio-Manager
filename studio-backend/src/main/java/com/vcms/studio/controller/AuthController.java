@@ -3,8 +3,7 @@ package com.vcms.studio.controller;
 import com.vcms.studio.dto.*;
 import com.vcms.studio.entity.Photographer;
 import com.vcms.studio.service.AuthService;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @CrossOrigin(origins = "http://localhost:3000")
@@ -24,8 +23,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public String login(@RequestBody LoginRequest request) {
-
+    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         return service.login(request);
     }
 

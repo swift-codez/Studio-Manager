@@ -20,6 +20,7 @@ import InvoicesPage from '../pages/studio/InvoicesPage';
 import ExpensesPage from '../pages/studio/ExpensesPage';
 import RevenuePage from '../pages/studio/RevenuePage';
 import OrdersPage from '../pages/studio/OrdersPage';
+import ProfilePage from '../pages/studio/ProfilePage';
 
 import MainLayout from '../components/layout/MainLayout';
 
@@ -54,6 +55,14 @@ const AppRoutes: React.FC = () => {
         <Route path="/studio/expenses" element={<ProtectedRoute><ExpensesPage /></ProtectedRoute>} />
         <Route path="/studio/revenue" element={<ProtectedRoute><RevenuePage /></ProtectedRoute>} />
         <Route path="/studio/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
+        <Route 
+  path="/profile/:id" 
+  element={
+    <ProtectedRoute>
+      <ProfilePage />
+    </ProtectedRoute>
+  } 
+/>
 
         {/* CLIENT PUBLIC FLOW */}
         <Route path="/public/:token" element={<PublicLayout><ClientRegisterPage /></PublicLayout>} />

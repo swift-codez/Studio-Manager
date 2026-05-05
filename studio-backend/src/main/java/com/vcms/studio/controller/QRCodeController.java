@@ -20,10 +20,4 @@ public class QRCodeController {
     public String generate(@PathVariable Long tokenId) {
         return service.generateForToken(tokenId);
     }
-
-    // Frontend fetch QR by token
-//    @GetMapping("/{token}")
-//    public QRCode get(@PathVariable String token) {
-//        return service.getByToken(token);
-//    }
 }

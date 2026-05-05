@@ -8,19 +8,28 @@ const LoginPage: React.FC = () => {
   const [password, setPassword] = useState("");
 
   const handleLogin = async () => {
-    try {
-      const res = await api.post("/api/auth/login", { email, password });
-      if (res.data === "fail") {
-        alert("Invalid email or password");
-        return;
-      }
-      localStorage.setItem("token", res.data);
-      navigate("/dashboard");
-    } catch (err) {
-      console.error(err);
-      alert("Login error");
+  try {
+    const res = await api.post("/api/auth/login", {
+      email,
+      password,
+    });
+
+    //store token and id
+    localStorage.setItem("token", res.data.token);
+    localStorage.setItem("photographerId", res.data.photographerId);
+
+    navigate("/dashboard");
+
+  } catch (err: any) {
+    console.error("Login error:", err);
+
+    if (err.response && err.response.data && err.response.data.message) {
+      alert(err.response.data.message);
+    } else {
+      alert("Something went wrong. Please try again.");
     }
-  };
+  }
+};
 
   return (
     <div className="auth-wrapper">

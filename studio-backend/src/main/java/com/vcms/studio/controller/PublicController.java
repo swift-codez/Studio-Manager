@@ -1,19 +1,17 @@
 package com.vcms.studio.controller;
 
 import com.vcms.studio.dto.PublicPhotoDTO;
-import com.vcms.studio.entity.AccessToken;
-import com.vcms.studio.entity.Folder;
-import com.vcms.studio.entity.Photo;
+import com.vcms.studio.entity.*;
 import com.vcms.studio.enums.ClientType;
 import com.vcms.studio.repository.AccessTokenRepository;
 import com.vcms.studio.service.AccessTokenService;
 import com.vcms.studio.repository.FolderRepository;
 
-import com.vcms.studio.entity.Client;
 import com.vcms.studio.dto.PublicClientRegisterDTO;
 import com.vcms.studio.repository.ClientRepository;
 
 import com.vcms.studio.service.PhotoService;
+import com.vcms.studio.service.PublicService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,19 +26,22 @@ public class PublicController {
     private final AccessTokenService tokenService;
     private final FolderRepository folderRepo;
     private final PhotoService photoService;
+    private final PublicService publicService;
 
     public PublicController(
             AccessTokenRepository accessTokenRepository,
             PhotoService photoService,
             AccessTokenService tokenService,
             FolderRepository folderRepo,
-            ClientRepository clientRepo
+            ClientRepository clientRepo,
+            PublicService publicService
     ) {
         this.tokenService = tokenService;
         this.folderRepo = folderRepo;
         this.clientRepo = clientRepo;
         this.photoService = photoService;
         this.accessTokenRepository = accessTokenRepository;
+        this.publicService = publicService;
     }
 
     // Existing endpoint
@@ -106,8 +107,15 @@ public class PublicController {
             @PathVariable String token,
             @PathVariable Long folderId
     ) {
-
         return photoService.getPhotosForPublic(token, folderId);
+    }
+
+    @GetMapping("/profile/{token}")
+
+    public PhotographerProfile getProfile(@PathVariable String token) {
+
+        return publicService.getProfileByToken(token);
+
     }
 
 }

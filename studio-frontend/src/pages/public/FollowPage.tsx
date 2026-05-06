@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import api from "../../services/api";
 
 const FollowPage: React.FC = () => {
   const { token } = useParams();
   const navigate = useNavigate();
   const [showContinue, setShowContinue] = useState(false);
+  const [instagramUrl, setInstagramUrl] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -13,8 +15,33 @@ const FollowPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const res = await api.get(`/api/public/profile/${token}`);
+        setInstagramUrl(res.data.socialmediaUrl);
+      } catch (err) {
+        console.error("Failed to load profile", err);
+      }
+    };
+
+    if (token) fetchProfile();
+  }, [token]);
+
   const openInstagram = () => {
-    window.open("https://instagram.com/malhar_2393", "_blank");
+    if (!instagramUrl) {
+      alert("Instagram not set by photographer");
+      return;
+    }
+
+    let url = instagramUrl;
+
+    // optional safety
+    if (!url.startsWith("http")) {
+      url = `https://instagram.com/${url}`;
+    }
+
+    window.open(url, "_blank");
   };
 
   const continueToGallery = () => {
@@ -25,16 +52,16 @@ const FollowPage: React.FC = () => {
     <div className="auth-wrapper">
       <div className="login-card" style={{ maxWidth: '600px', minHeight: 'auto', padding: '3rem', flexDirection: 'column', textAlign: 'center' }}>
         <div style={{ marginBottom: '2rem' }}>
-          <div style={{ 
-            width: '80px', 
-            height: '80px', 
-            background: 'var(--accent-gradient)', 
-            borderRadius: '50%', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            fontSize: '2rem', 
-            margin: '0 auto 1.5rem' 
+          <div style={{
+            width: '80px',
+            height: '80px',
+            background: 'var(--accent-gradient)',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '2rem',
+            margin: '0 auto 1.5rem'
           }}>
             📸
           </div>
@@ -47,8 +74,8 @@ const FollowPage: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
-          <button 
-            className="btn-primary" 
+          <button
+            className="btn-primary"
             onClick={openInstagram}
             style={{ width: '100%', padding: '1rem' }}
           >
@@ -56,8 +83,8 @@ const FollowPage: React.FC = () => {
           </button>
 
           {showContinue ? (
-            <button 
-              className="btn-secondary fade-in" 
+            <button
+              className="btn-secondary fade-in"
               onClick={continueToGallery}
               style={{ width: '100%', padding: '1rem', borderStyle: 'dashed' }}
             >

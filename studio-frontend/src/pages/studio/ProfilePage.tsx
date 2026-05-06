@@ -20,7 +20,7 @@ const ProfilePage: React.FC = () => {
   const [socialUrl, setSocialUrl] = useState("");
   const [picture, setPicture] = useState("");
 
-  // ✅ LOAD PROFILE
+  // LOAD PROFILE
   const loadProfile = async () => {
     try {
       const res = await api.get(`/api/profile/${id}`);
@@ -40,7 +40,7 @@ const ProfilePage: React.FC = () => {
     if (id) loadProfile();
   }, [id]);
 
-  // ✅ UPDATE FUNCTIONS
+  // UPDATE FUNCTIONS
 
   const updateUsername = async () => {
     await api.put(`/api/profile/${id}/username`, null, {

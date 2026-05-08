@@ -37,6 +37,21 @@ public class JWTService {
                 .compact();
     }
 
+    //refresh token
+    public String generateRefreshToken(String email) {
+        Map<String, Object> claims = new HashMap<>();
+
+        return Jwts.builder()
+                .claims()
+                .add(claims)
+                .subject(email)
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + 1000 * 60)) // 7 days
+                .and()
+                .signWith(getKey())
+                .compact();
+    }
+
     // Create signing key
     private SecretKey getKey() {
 

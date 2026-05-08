@@ -6,30 +6,46 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-  try {
-    const res = await api.post("/api/auth/login", {
-      email,
-      password,
-    });
+    setError("");
+    setLoading(true);
 
-    //store token and id
-    localStorage.setItem("token", res.data.token);
-    localStorage.setItem("photographerId", res.data.photographerId);
+    try {
+      const res = await api.post("/api/auth/login", {
+        email,
+        password,
+      });
 
-    navigate("/dashboard");
+      // Store both tokens
+      localStorage.setItem("token", res.data.accessToken);
+      localStorage.setItem("refreshToken", res.data.refreshToken);
+      localStorage.setItem("photographerId", res.data.photographerId);
 
-  } catch (err: any) {
-    console.error("Login error:", err);
+      navigate("/dashboard");
 
-    if (err.response && err.response.data && err.response.data.message) {
-      alert(err.response.data.message);
-    } else {
-      alert("Something went wrong. Please try again.");
+    } catch (err: any) {
+      console.error("Login error:", err);
+
+      if (err.response?.data?.message) {
+        setError(err.response.data.message);
+      } else if (err.response?.status === 401) {
+        setError("Invalid email or password");
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
-  }
-};
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !loading) {
+      handleLogin();
+    }
+  };
 
   return (
     <div className="auth-wrapper">
@@ -56,6 +72,20 @@ const LoginPage: React.FC = () => {
             </p>
           </div>
 
+          {error && (
+            <div style={{
+              marginTop: '1.5rem',
+              padding: '12px 16px',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              borderRadius: '8px',
+              color: '#ef4444',
+              fontSize: '0.9rem'
+            }}>
+              {error}
+            </div>
+          )}
+
           <div style={{ marginTop: '2rem' }}>
             <div style={{ marginBottom: '1rem' }}>
               <label className="label-text">Email Address</label>
@@ -63,6 +93,8 @@ const LoginPage: React.FC = () => {
                 placeholder="name@studio.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
+                onKeyPress={handleKeyPress}
+                disabled={loading}
               />
             </div>
 
@@ -73,11 +105,18 @@ const LoginPage: React.FC = () => {
                 placeholder="••••••••"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
+                onKeyPress={handleKeyPress}
+                disabled={loading}
               />
             </div>
 
-            <button className="btn-primary" style={{ width: '100%', marginTop: '1rem' }} onClick={handleLogin}>
-              Sign In
+            <button 
+              className="btn-primary" 
+              style={{ width: '100%', marginTop: '1rem' }} 
+              onClick={handleLogin}
+              disabled={loading}
+            >
+              {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </div>
 

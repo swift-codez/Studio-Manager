@@ -27,4 +27,9 @@ public class AuthController {
         return service.login(request);
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refreshToken(@RequestBody RefreshRequest request) {
+        return service.refreshToken(request.getRefreshToken());
+    }
+
 }

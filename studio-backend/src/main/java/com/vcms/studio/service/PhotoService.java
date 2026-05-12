@@ -54,7 +54,15 @@ public class PhotoService {
     }
 
     @Transactional
-    public void uploadPhotos(Long folderId, MultipartFile[] files) {
+    public void savePhoto(Folder folder, String originalFileId, String compressedUrl) {
+        Photo photo = new Photo();
+        photo.setFolder(folder);
+        photo.setOriginalUrl(originalFileId);
+        photo.setCompressedUrl(compressedUrl);
+        photoRepo.save(photo);
+    }
+
+    public void uploadPhotos(Long folderId, MultipartFile[] files, MultipartFile[] compressed) {
 
         Folder folder = folderRepo.findById(folderId).orElseThrow();
         Event event = folder.getEvent();
@@ -77,34 +85,40 @@ public class PhotoService {
             throw new RuntimeException("Drive folder not initialized properly");
         }
 
-        // STEP 2: Upload files
-        for (MultipartFile file : files) {
+        // STEP 2: Upload files — original to Drive, compressed to B2
+        for (int i = 0; i < files.length; i++) {
 
-            if (file.isEmpty()) continue;
+            MultipartFile original = files[i];
+            MultipartFile compressedFile = compressed[i];
+
+            if (original.isEmpty() || compressedFile.isEmpty()) continue;
 
             try {
 
                 // Original → Drive (for zip download)
+                final MultipartFile originalFinal = original;
+                final String driveFolderIdFinal = driveFolderId;
                 String originalFileId = uploadWithRetry(() ->
-                        driveService.uploadOriginal(file, driveFolderId)
+                        driveService.uploadOriginal(originalFinal, driveFolderIdFinal)
                 );
 
-                // Compressed → B2 (for display, returns full URL)
+                // Compressed (already compressed by browser) → B2
+                final MultipartFile compressedFinal = compressedFile;
                 String compressedUrl = uploadWithRetry(() ->
-                        b2Service.uploadCompressed(file, driveFolderId)
+                        b2Service.uploadCompressed(compressedFinal, driveFolderIdFinal)
                 );
 
                 Photo photo = new Photo();
                 photo.setFolder(folder);
-                photo.setOriginalUrl(originalFileId);      // Drive file ID
-                photo.setCompressedUrl(compressedUrl);     // Full B2 URL
+                photo.setOriginalUrl(originalFileId);   // Drive file ID
+                photo.setCompressedUrl(compressedUrl);  // Full B2 URL
 
-                photoRepo.save(photo);
+                savePhoto(folder, originalFileId, compressedUrl);
 
                 Thread.sleep(500);
 
             } catch (Exception e) {
-                System.out.println("FAILED FILE: " + file.getOriginalFilename());
+                System.out.println("FAILED FILE: " + original.getOriginalFilename());
                 e.printStackTrace();
             }
         }
@@ -131,7 +145,7 @@ public class PhotoService {
 
         return photos.stream().map(photo -> new PublicPhotoDTO(
                 photo.getId(),
-                photo.getCompressedUrl(),   // already full B2 URL
+                photo.getCompressedUrl(),
                 "https://lh3.googleusercontent.com/d/" + photo.getOriginalUrl()
         )).toList();
     }

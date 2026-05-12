@@ -29,10 +29,11 @@ public class PhotoController {
     @PostMapping("/upload")
     public String uploadPhotos(
             @RequestParam Long folderId,
-            @RequestParam MultipartFile[] files
+            @RequestParam MultipartFile[] files,
+            @RequestParam MultipartFile[] compressed
     ) {
         try {
-            service.uploadPhotos(folderId, files);
+            service.uploadPhotos(folderId, files, compressed);
             return "SUCCESS";
         } catch (RuntimeException e) {
             if (e.getMessage().contains("Drive not connected")) {
@@ -49,7 +50,7 @@ public class PhotoController {
 
         return photos.stream().map(photo -> new PublicPhotoDTO(
                 photo.getId(),
-                photo.getCompressedUrl(),   // full B2 URL directly
+                photo.getCompressedUrl(),
                 "https://lh3.googleusercontent.com/d/" + photo.getOriginalUrl()
         )).toList();
     }
@@ -64,6 +65,6 @@ public class PhotoController {
     @GetMapping("/compressed/{photoId}")
     public ResponseEntity<String> getCompressed(@PathVariable Long photoId) {
         Photo photo = service.getPhotoById(photoId);
-        return ResponseEntity.ok(photo.getCompressedUrl()); // full B2 URL directly
+        return ResponseEntity.ok(photo.getCompressedUrl());
     }
 }

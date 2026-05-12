@@ -1,7 +1,6 @@
 package com.vcms.studio.service;
 
 import com.vcms.studio.entity.GoogleDriveAccount;
-import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,10 +10,8 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
-import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
-import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.util.UUID;
 
@@ -45,7 +42,7 @@ public class B2StorageService implements StorageService {
                 .region(Region.US_EAST_1)
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(true)
-                        .chunkedEncodingEnabled(false)  // ← B2 doesn't support chunked encoding
+                        .chunkedEncodingEnabled(false)
                         .build())
                 .build();
     }
@@ -53,21 +50,11 @@ public class B2StorageService implements StorageService {
     @Override
     public String uploadCompressed(MultipartFile file, String folderId) {
         try {
-            // Compress image
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            // Browser already compressed this — just read the bytes and upload
+            byte[] bytes = file.getBytes();
 
-            Thumbnails.of(file.getInputStream())
-                    .size(1280, 1280)
-                    .outputQuality(0.75)
-                    .outputFormat("jpg")
-                    .toOutputStream(output);
-
-            byte[] bytes = output.toByteArray();
-
-            // Unique file name
             String fileName = "compressed/" + UUID.randomUUID() + ".jpg";
 
-            // Upload to B2
             S3Client client = getClient();
 
             client.putObject(
@@ -75,12 +62,11 @@ public class B2StorageService implements StorageService {
                             .bucket(bucketName)
                             .key(fileName)
                             .contentType("image/jpeg")
-                            .contentLength((long) bytes.length)  // ← add explicit content length
+                            .contentLength((long) bytes.length)
                             .build(),
                     RequestBody.fromBytes(bytes)
             );
 
-            // Return full public URL
             return baseUrl + "/" + fileName;
 
         } catch (Exception e) {

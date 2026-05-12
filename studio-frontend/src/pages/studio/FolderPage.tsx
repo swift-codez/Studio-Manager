@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../services/api";
+import { compressImage } from "../../services/compressImages";
 
 const FolderPage: React.FC = () => {
   const { id } = useParams();
 
+  const [uploadPercent, setUploadPercent] = useState<number>(0);
   const [photos, setPhotos] = useState<any[]>([]);
   const [files, setFiles] = useState<FileList | null>(null);
   const [uploading, setUploading] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<any>(null);
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
+  const [uploadProgress, setUploadProgress] = useState<string>("");
 
   const loadPhotos = async () => {
     try {
@@ -37,23 +40,26 @@ const FolderPage: React.FC = () => {
         setVisibleCount(prev => prev + 12);
       }
     };
-
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const getRealUrl = (url: string) => url.replace(/=s\d+/, "=s0");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("driveConnected")) {
+      alert("Google Drive connected successfully!");
+      window.history.replaceState({}, "", "/dashboard");
+    }
+  }, []);
 
   const ensureDriveConnected = async () => {
     try {
       const res = await api.get("/api/drive/status");
-
       if (!res.data.connected) {
         const token = localStorage.getItem("token");
         window.location.href = `http://localhost:8080/api/drive/connect?token=${token}`;
         return false;
       }
-
       return true;
     } catch (err) {
       console.error(err);
@@ -69,19 +75,83 @@ const FolderPage: React.FC = () => {
     if (!driveReady) return;
 
     setUploading(true);
+    setUploadProgress("");
+    setUploadPercent(0);
 
     const CHUNK_SIZE = 3;
-    const DELAY = 400;
+    const DELAY = 500;
     const fileArray = Array.from(files);
+    const total = fileArray.length;
+    const totalChunks = Math.ceil(total / CHUNK_SIZE);
+
+    // Check if there's a saved progress for this exact batch
+    const batchKey = getBatchKey(fileArray);
+    const savedChunk = parseInt(localStorage.getItem(batchKey) || "0", 10);
+
+    if (savedChunk > 0) {
+      const confirm = window.confirm(
+        `It looks like you uploaded ${Math.min(savedChunk * CHUNK_SIZE, total)} / ${total} photos last time. Resume from where you left off?`
+      );
+      if (!confirm) {
+        localStorage.removeItem(batchKey);
+      }
+    }
+
+    const startChunkIndex = savedChunk > 0
+      ? parseInt(localStorage.getItem(batchKey) || "0", 10)
+      : 0;
+
+    const startFileIndex = startChunkIndex * CHUNK_SIZE;
+
+    if (startFileIndex >= fileArray.length) {
+      alert("All photos in this batch were already uploaded.");
+      localStorage.removeItem(batchKey);
+      setUploading(false);
+      return;
+    }
+
+    // Pre-compress the first chunk we'll actually send
+    const firstChunk = fileArray.slice(startFileIndex, startFileIndex + CHUNK_SIZE);
+    setUploadProgress(`Compressing ${Math.min(startFileIndex + CHUNK_SIZE, total)} / ${total}...`);
+
+    let nextCompressed: Blob[] = [];
+    for (const file of firstChunk) {
+      nextCompressed.push(await compressImage(file));
+    }
 
     try {
-      for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
+      for (let i = startFileIndex; i < fileArray.length; i += CHUNK_SIZE) {
         const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+        const doneCount = Math.min(i + CHUNK_SIZE, total);
+        const currentChunkIndex = Math.floor(i / CHUNK_SIZE);
 
+        const compressedChunk = nextCompressed;
+
+        // Start compressing next chunk in background
+        const nextChunk = fileArray.slice(i + CHUNK_SIZE, i + CHUNK_SIZE * 2);
+        let nextCompressPromise: Promise<Blob[]> | null = null;
+
+        if (nextChunk.length > 0) {
+          nextCompressPromise = (async () => {
+            const blobs: Blob[] = [];
+            for (const file of nextChunk) {
+              blobs.push(await compressImage(file));
+            }
+            return blobs;
+          })();
+        }
+
+        // Build FormData
         const formData = new FormData();
         formData.append("folderId", id!);
         chunk.forEach(file => formData.append("files", file));
+        compressedChunk.forEach((blob, idx) =>
+          formData.append("compressed", blob, chunk[idx].name)
+        );
 
+        setUploadProgress(`Uploading ${doneCount} / ${total}...`);
+
+        // Upload with retry
         let success = false;
         let retries = 0;
 
@@ -102,19 +172,48 @@ const FolderPage: React.FC = () => {
           }
         }
 
+        // Save progress — next chunk index is current + 1
+        localStorage.setItem(batchKey, String(currentChunkIndex + 1));
+        setUploadPercent(Math.round((doneCount / total) * 100));
+
+        if (nextCompressPromise) {
+          setUploadProgress(`Compressing ${Math.min(doneCount + CHUNK_SIZE, total)} / ${total}...`);
+          nextCompressed = await nextCompressPromise;
+        }
+
         await new Promise(res => setTimeout(res, DELAY));
       }
 
-      alert("Upload completed");
+      // All done — clear saved progress
+      localStorage.removeItem(batchKey);
+      setUploadPercent(100);
+      await new Promise(res => setTimeout(res, 400));
+      alert(`Upload complete — ${total} photos uploaded`);
       setFiles(null);
+      setUploadProgress("");
+      setUploadPercent(0);
       loadPhotos();
 
     } catch (err) {
       console.error(err);
-      alert("Upload failed");
+      // Don't clear batchKey here — keep it so user can resume
+      alert("Upload failed. Select the same files again to resume from where it stopped.");
     } finally {
       setUploading(false);
+      setUploadProgress("");
+      setUploadPercent(0);
     }
+  };
+
+  // Generates a key from filenames + count to identify this batch
+  const getBatchKey = (files: File[]): string => {
+    const names = files.map(f => f.name + f.size).join(",");
+    let hash = 0;
+    for (let i = 0; i < names.length; i++) {
+      hash = (hash << 5) - hash + names.charCodeAt(i);
+      hash |= 0;
+    }
+    return `upload_progress_${id}_${hash}`;
   };
 
   const handleDownloadAll = () => {
@@ -128,14 +227,6 @@ const FolderPage: React.FC = () => {
     link.click();
     document.body.removeChild(link);
   };
-
-  useEffect(() => {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("driveConnected")) {
-    alert("Google Drive connected successfully!");
-    window.history.replaceState({}, "", "/dashboard"); // clean up the URL
-  }
-}, []);
 
   return (
     <div className="fade-in">
@@ -200,7 +291,7 @@ const FolderPage: React.FC = () => {
               disabled={uploading}
             >
               {uploading
-                ? "Uploading..."
+                ? uploadProgress || "Uploading..."
                 : `Confirm Upload (${files.length})`}
             </button>
           )}
@@ -244,16 +335,44 @@ const FolderPage: React.FC = () => {
           <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>☁️</div>
 
           <h3 style={{ margin: 0 }}>
-            {files
-              ? `${files.length} files ready`
-              : "Upload Media Assets"}
+            {files ? `${files.length} files ready` : "Upload Media Assets"}
           </h3>
 
           <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
             {files
-              ? "Click confirm to save"
+              ? uploadProgress || "Click confirm to save"
               : "Click to browse images"}
           </p>
+
+          {/* Progress bar — only visible while uploading */}
+          {uploading && (
+            <div style={{
+              marginTop: '1.5rem',
+              background: 'var(--border-subtle)',
+              borderRadius: '999px',
+              height: '6px',
+              overflow: 'hidden',
+              width: '100%',
+            }}>
+              <div style={{
+                height: '100%',
+                width: `${uploadPercent}%`,
+                background: 'var(--accent-primary)',
+                borderRadius: '999px',
+                transition: 'width 0.3s ease',
+              }} />
+            </div>
+          )}
+
+          {uploading && (
+            <p style={{
+              marginTop: '0.5rem',
+              fontSize: '0.8rem',
+              color: 'var(--accent-primary)',
+            }}>
+              {uploadPercent}%
+            </p>
+          )}
         </label>
       </div>
 

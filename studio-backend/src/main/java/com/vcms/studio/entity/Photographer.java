@@ -30,6 +30,17 @@ public class Photographer {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    @Column(name = "total_storage_bytes", nullable = false, columnDefinition = "bigint default 0")
+    private Long totalStorageBytes = 0L;
+
+    public Long getTotalStorageBytes() {
+        return totalStorageBytes;
+    }
+
+    public void setTotalStorageBytes(Long totalStorageBytes) {
+        this.totalStorageBytes = totalStorageBytes;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -71,6 +82,4 @@ public class Photographer {
     }
 
     private LocalDateTime createdAt = LocalDateTime.now();
-
-
 }

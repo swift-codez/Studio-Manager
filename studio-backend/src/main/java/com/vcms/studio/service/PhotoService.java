@@ -5,6 +5,8 @@ import com.vcms.studio.entity.*;
 import com.vcms.studio.repository.*;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,8 +16,16 @@ import java.util.List;
 @Service
 public class PhotoService {
 
+    // Limits
+    private static final long MAX_PHOTOS_PER_FOLDER = 1000;
+    private static final long MAX_PHOTOS_PER_EVENT  = 1500;
+    private static final long MAX_BYTES_PER_USER    = 50L * 1024 * 1024 * 1024; // 50GB
+
     @Autowired
     private AccessTokenRepository tokenRepo;
+
+    @Autowired
+    private PhotographerRepository photographerRepo;
 
     private final PhotoRepository photoRepo;
     private final FolderRepository folderRepo;
@@ -53,25 +63,43 @@ public class PhotoService {
         String run() throws Exception;
     }
 
-    @Transactional
-    public void savePhoto(Folder folder, String originalFileId, String compressedUrl) {
-        Photo photo = new Photo();
-        photo.setFolder(folder);
-        photo.setOriginalUrl(originalFileId);
-        photo.setCompressedUrl(compressedUrl);
-        photoRepo.save(photo);
-    }
-
     public void uploadPhotos(Long folderId, MultipartFile[] files, MultipartFile[] compressed) {
 
         Folder folder = folderRepo.findById(folderId).orElseThrow();
         Event event = folder.getEvent();
         Client client = event.getClient();
+        Photographer photographer = client.getPhotographer();
 
-        // STEP 1: Ensure Drive folder hierarchy for originals
+        // ── LIMIT CHECKS ──────────────────────────────────────────
+
+        long folderCount = photoRepo.countByFolderId(folderId);
+        if (folderCount + files.length > MAX_PHOTOS_PER_FOLDER) {
+            throw new RuntimeException("FOLDER_LIMIT_EXCEEDED: This folder already has "
+                    + folderCount + " photos. Max allowed is " + MAX_PHOTOS_PER_FOLDER + ".");
+        }
+
+        long eventCount = photoRepo.countByEventId(event.getId());
+        if (eventCount + files.length > MAX_PHOTOS_PER_EVENT) {
+            throw new RuntimeException("EVENT_LIMIT_EXCEEDED: This event already has "
+                    + eventCount + " photos. Max allowed is " + MAX_PHOTOS_PER_EVENT + ".");
+        }
+
+        long incomingBytes = 0;
+        for (MultipartFile f : files) incomingBytes += f.getSize();
+
+        long currentUserBytes = photoRepo.sumOriginalSizeByPhotographerId(photographer.getId());
+        if (currentUserBytes + incomingBytes > MAX_BYTES_PER_USER) {
+            long usedGB  = currentUserBytes / (1024 * 1024 * 1024);
+            long totalGB = MAX_BYTES_PER_USER  / (1024 * 1024 * 1024);
+            throw new RuntimeException("USER_STORAGE_EXCEEDED: You have used "
+                    + usedGB + "GB of your " + totalGB + "GB storage limit.");
+        }
+
+        // ── DRIVE FOLDER SETUP ────────────────────────────────────
+
         String clientsFolderId = driveService.getOrCreateClientsFolder();
-        String clientFolderId = driveService.findOrCreateFolder(client.getName(), clientsFolderId);
-        String eventFolderId = driveService.findOrCreateFolder(event.getName(), clientFolderId);
+        String clientFolderId  = driveService.findOrCreateFolder(client.getName(), clientsFolderId);
+        String eventFolderId   = driveService.findOrCreateFolder(event.getName(), clientFolderId);
 
         if (folder.getDriveFolderId() == null) {
             String driveFolderId = driveService.findOrCreateFolder(folder.getName(), eventFolderId);
@@ -85,35 +113,29 @@ public class PhotoService {
             throw new RuntimeException("Drive folder not initialized properly");
         }
 
-        // STEP 2: Upload files — original to Drive, compressed to B2
+        // ── UPLOAD LOOP ───────────────────────────────────────────
+
         for (int i = 0; i < files.length; i++) {
 
-            MultipartFile original = files[i];
+            MultipartFile original       = files[i];
             MultipartFile compressedFile = compressed[i];
 
             if (original.isEmpty() || compressedFile.isEmpty()) continue;
 
             try {
+                final MultipartFile originalFinal      = original;
+                final MultipartFile compressedFinal    = compressedFile;
+                final String        driveFolderIdFinal = driveFolderId;
 
-                // Original → Drive (for zip download)
-                final MultipartFile originalFinal = original;
-                final String driveFolderIdFinal = driveFolderId;
                 String originalFileId = uploadWithRetry(() ->
                         driveService.uploadOriginal(originalFinal, driveFolderIdFinal)
                 );
 
-                // Compressed (already compressed by browser) → B2
-                final MultipartFile compressedFinal = compressedFile;
                 String compressedUrl = uploadWithRetry(() ->
                         b2Service.uploadCompressed(compressedFinal, driveFolderIdFinal)
                 );
 
-                Photo photo = new Photo();
-                photo.setFolder(folder);
-                photo.setOriginalUrl(originalFileId);   // Drive file ID
-                photo.setCompressedUrl(compressedUrl);  // Full B2 URL
-
-                savePhoto(folder, originalFileId, compressedUrl);
+                savePhoto(folder, originalFileId, compressedUrl, original.getSize(), photographer);
 
                 Thread.sleep(500);
 
@@ -122,6 +144,28 @@ public class PhotoService {
                 e.printStackTrace();
             }
         }
+    }
+
+    @Transactional
+    public void savePhoto(
+            Folder folder,
+            String originalFileId,
+            String compressedUrl,
+            long originalSize,
+            Photographer photographer
+    ) {
+        Photo photo = new Photo();
+        photo.setFolder(folder);
+        photo.setOriginalUrl(originalFileId);
+        photo.setCompressedUrl(compressedUrl);
+        photo.setOriginalSize(originalSize);
+        photoRepo.save(photo);
+
+        // Update photographer's running total
+        photographer.setTotalStorageBytes(
+                photographer.getTotalStorageBytes() + originalSize
+        );
+        photographerRepo.save(photographer);
     }
 
     public List<Photo> getPhotos(Long folderId) {
@@ -134,8 +178,8 @@ public class PhotoService {
 
     public List<PublicPhotoDTO> getPhotosForPublic(String tokenValue, Long folderId) {
 
-        AccessToken token = tokenRepo.findByToken(tokenValue).orElseThrow();
-        Folder folder = folderRepo.findById(folderId).orElseThrow();
+        AccessToken token  = tokenRepo.findByToken(tokenValue).orElseThrow();
+        Folder      folder = folderRepo.findById(folderId).orElseThrow();
 
         if (!folder.getEvent().getId().equals(token.getEvent().getId())) {
             throw new RuntimeException("Invalid folder access");

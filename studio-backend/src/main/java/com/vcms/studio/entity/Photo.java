@@ -33,6 +33,16 @@ public class Photo {
     @Column(nullable = false)
     private String originalUrl;
 
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private Long originalSize = 0L;
+
+    public Long getOriginalSize() {
+        return originalSize;
+    }
+
+    public void setOriginalSize(Long originalSize) {
+        this.originalSize = originalSize;
+    }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;

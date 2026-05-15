@@ -157,9 +157,19 @@ const FolderPage: React.FC = () => {
 
         while (!success && retries < 3) {
           try {
-            await api.post("/api/photos/upload", formData, {
+            const response = await api.post("/api/photos/upload", formData, {
               headers: { "Content-Type": "multipart/form-data" }
             });
+
+            const result: string = response.data;
+
+            if (result.startsWith("FOLDER_LIMIT_EXCEEDED") ||
+              result.startsWith("EVENT_LIMIT_EXCEEDED") ||
+              result.startsWith("USER_STORAGE_EXCEEDED")) {
+              alert(result.split(":")[1].trim());
+              return;
+            }
+
             success = true;
           } catch (err: any) {
             if (err.response?.status === 429) {
@@ -385,6 +395,8 @@ const FolderPage: React.FC = () => {
               <img
                 src={p.compressedUrl}
                 alt="Asset"
+                loading={index < 6 ? "eager" : "lazy"}
+                decoding="async"
                 style={{ animationDelay: `${index * 50}ms` }}
                 onClick={() => setPreviewPhoto(p)}
               />

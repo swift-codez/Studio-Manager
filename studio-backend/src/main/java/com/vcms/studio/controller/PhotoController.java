@@ -36,7 +36,15 @@ public class PhotoController {
             service.uploadPhotos(folderId, files, compressed);
             return "SUCCESS";
         } catch (RuntimeException e) {
-            if (e.getMessage().contains("Drive not connected")) {
+            String msg = e.getMessage();
+            if (msg != null && (
+                    msg.startsWith("FOLDER_LIMIT_EXCEEDED") ||
+                            msg.startsWith("EVENT_LIMIT_EXCEEDED")  ||
+                            msg.startsWith("USER_STORAGE_EXCEEDED")
+            )) {
+                return msg; // frontend will parse and show this
+            }
+            if (msg != null && msg.contains("Drive not connected")) {
                 return "DRIVE_NOT_CONNECTED";
             }
             throw e;

@@ -348,6 +348,16 @@ public class GoogleDriveService implements StorageService {
         return driveRepo.findByPhotographerEmail(email).isPresent();
     }
 
+    @Override
+    public String uploadProfilePicture(MultipartFile file, Long photographerId) {
+        return "";
+    }
+
+    @Override
+    public void deleteFile(String fileUrl) {
+
+    }
+
     private String refreshAccessToken(GoogleDriveAccount account) {
         try {
             RestTemplate restTemplate = new RestTemplate();

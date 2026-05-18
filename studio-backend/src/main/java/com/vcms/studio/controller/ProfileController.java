@@ -2,7 +2,9 @@ package com.vcms.studio.controller;
 
 import com.vcms.studio.entity.PhotographerProfile;
 import com.vcms.studio.service.EditProfileService;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -42,9 +44,9 @@ public class ProfileController {
     }
 
     // ✅ UPDATE PROFILE PICTURE
-    @PutMapping("/{id}/picture")
-    public PhotographerProfile setPicture(@PathVariable Long id,
-                                          @RequestParam String url) {
-        return service.setProfilePicture(id, url);
+    @PutMapping(value = "/{id}/picture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PhotographerProfile uploadPicture(@PathVariable Long id,
+                                             @RequestParam("file") MultipartFile file) {
+        return service.uploadAndSetProfilePicture(id, file);
     }
 }

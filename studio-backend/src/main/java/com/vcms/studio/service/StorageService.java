@@ -20,4 +20,8 @@ public interface StorageService {
     void saveDriveAccount(GoogleDriveAccount account);
 
     boolean isDriveConnected(String email);
+
+    String uploadProfilePicture(MultipartFile file, Long photographerId);
+
+    void deleteFile(String fileUrl);
 }

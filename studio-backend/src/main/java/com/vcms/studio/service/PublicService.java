@@ -4,6 +4,8 @@ import com.vcms.studio.entity.*;
 import com.vcms.studio.repository.ProfileRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 public class PublicService {
 

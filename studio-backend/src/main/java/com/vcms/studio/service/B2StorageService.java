@@ -15,7 +15,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import java.net.URI;
 import java.util.UUID;
 
-@Service
+@Service("b2StorageService")
 public class B2StorageService implements StorageService {
 
     @Value("${b2.key.id}")
@@ -110,5 +110,64 @@ public class B2StorageService implements StorageService {
     @Override
     public boolean isDriveConnected(String email) {
         throw new UnsupportedOperationException("Use GoogleDriveService for drive status");
+    }
+
+    //profile picture updates
+
+    @Override
+    public String uploadProfilePicture(MultipartFile file, Long photographerId) {
+        try {
+            byte[] bytes = file.getBytes();
+
+            String extension = "jpg";
+            String original = file.getOriginalFilename();
+            if (original != null && original.contains(".")) {
+                extension = original.substring(original.lastIndexOf('.') + 1);
+            }
+
+            String fileName = "profile-pictures/" + photographerId + "/" + UUID.randomUUID() + "." + extension;
+
+            S3Client client = getClient();
+
+            client.putObject(
+                    PutObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(fileName)
+                            .contentType(file.getContentType())
+                            .contentLength((long) bytes.length)
+                            .build(),
+                    RequestBody.fromBytes(bytes)
+            );
+
+            return baseUrl + "/" + fileName;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("B2 profile picture upload failed: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void deleteFile(String fileUrl) {
+        try {
+            if (fileUrl == null || fileUrl.isBlank()) return;
+
+            // Strip baseUrl to get the B2 key
+            // e.g. "https://your-base-url/profile-pictures/123/uuid.jpg" -> "profile-pictures/123/uuid.jpg"
+            String key = fileUrl.replace(baseUrl + "/", "");
+
+            S3Client client = getClient();
+
+            client.deleteObject(
+                    software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(key)
+                            .build()
+            );
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("B2 file deletion failed: " + e.getMessage());
+        }
     }
 }

@@ -2,14 +2,18 @@ package com.vcms.studio.service;
 
 import com.vcms.studio.entity.PhotographerProfile;
 import com.vcms.studio.repository.ProfileRepository;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class EditProfileService {
     private ProfileRepository profileRepo;
+    private StorageService storageService;
 
-    EditProfileService(ProfileRepository profileRepo) {
+    EditProfileService(ProfileRepository profileRepo, @Qualifier("b2StorageService") StorageService storageService) {
         this.profileRepo = profileRepo;
+        this.storageService = storageService;
     }
 
     public PhotographerProfile getProfile(Long id) {
@@ -17,7 +21,7 @@ public class EditProfileService {
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
     }
 
-    public PhotographerProfile setUsername(Long id ,String name) {
+    public PhotographerProfile setUsername(Long id , String name) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
                 .orElseThrow();
 
@@ -26,7 +30,7 @@ public class EditProfileService {
         return profileRepo.save(profile);
     }
 
-    public PhotographerProfile setSocialmediaUrl(Long id ,String url) {
+    public PhotographerProfile setSocialmediaUrl(Long id , String url) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
 
@@ -35,17 +39,24 @@ public class EditProfileService {
         return profileRepo.save(profile);
     }
 
-    public PhotographerProfile setProfilePicture(Long id ,String url) {
-
+    public PhotographerProfile uploadAndSetProfilePicture(Long id, MultipartFile file) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
-                .orElseThrow();
+                .orElseThrow(() -> new RuntimeException("Profile not found"));
 
-        profile.setProfilePicture(url);
+        // Delete old picture from B2 if it exists
+        String oldPicture = profile.getProfilePicture();
+        if (oldPicture != null && !oldPicture.isBlank()) {
+            storageService.deleteFile(oldPicture);
+        }
+
+        // Upload new picture and save URL
+        String newUrl = storageService.uploadProfilePicture(file, id);
+        profile.setProfilePicture(newUrl);
 
         return profileRepo.save(profile);
     }
 
-    public PhotographerProfile setStudioName(Long id ,String name) {
+    public PhotographerProfile setStudioName(Long id , String name) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
                 .orElseThrow();
 

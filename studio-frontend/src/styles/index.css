@@ -557,3 +557,115 @@ button.btn-secondary:hover {
   inset: 0;
   background: linear-gradient(to top, rgba(15, 17, 26, 0.9), rgba(99, 102, 241, 0.2));
 }
+
+/* ── Cropper Overlay ── */
+.cropper-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.cropper-modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 480px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cropper-upload-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 2rem;
+  gap: 0.75rem;
+}
+
+.cropper-upload-icon {
+  font-size: 3.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cropper-upload-hint {
+  color: var(--text-muted);
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.cropper-file-label {
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  display: block;
+  padding: 0.65rem 1.25rem;
+}
+
+.cropper-header {
+  padding: 1.25rem 1.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cropper-subtext {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 0.25rem 0 0;
+}
+
+.cropper-area {
+  position: relative;
+  height: 320px;
+  background: #000;
+}
+
+.cropper-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cropper-zoom-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cropper-zoom-slider {
+  flex: 1;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.cropper-actions {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+/* ── Profile Picture Ring ── */
+.profile-picture-ring {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: var(--bg-input);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid var(--border-subtle);
+  margin: 0 auto 1rem;
+  transition: border-color 0.2s;
+}
+
+.profile-picture-ring:hover {
+  border-color: var(--accent-primary);
+}

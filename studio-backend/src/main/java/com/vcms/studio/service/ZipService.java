@@ -19,8 +19,10 @@ public class ZipService {
     private final PhotoRepository photoRepo;
     private final GoogleDriveService googleDriveService;
     private final JWTService jwtService;
+
     public ZipService(PhotoRepository photoRepo,
-                      GoogleDriveService googleDriveService,JWTService jwtService) {
+                      GoogleDriveService googleDriveService,
+                      JWTService jwtService) {
         this.photoRepo = photoRepo;
         this.googleDriveService = googleDriveService;
         this.jwtService = jwtService;

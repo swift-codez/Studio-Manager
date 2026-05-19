@@ -13,7 +13,6 @@ import com.vcms.studio.entity.GoogleDriveAccount;
 import com.vcms.studio.repository.GoogleDriveAccountRepository;
 
 import net.coobird.thumbnailator.Thumbnails;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpEntity;
@@ -43,8 +42,11 @@ public class GoogleDriveService implements StorageService {
     @Value("${GOOGLE_CLIENT_SECRET}")
     private String clientSecret;
 
-    @Autowired
-    private GoogleDriveAccountRepository driveRepo;
+    private final GoogleDriveAccountRepository driveRepo;
+
+    public GoogleDriveService(GoogleDriveAccountRepository driveRepo){
+        this.driveRepo = driveRepo;
+    }
 
     private Drive getDrive(String accessToken) throws Exception {
         return new Drive.Builder(

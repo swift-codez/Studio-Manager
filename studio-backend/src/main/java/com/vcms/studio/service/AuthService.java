@@ -30,21 +30,24 @@ public class AuthService {
     private final AuthenticationManager authManager;
     private final ProfileRepository profileRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final JWTService jwtService;
 
-    @Autowired
-    private JWTService jwtService;
+//    @Autowired
+//    private JWTService jwtService;
 
     public AuthService(
             PhotographerRepository repo,
             PasswordEncoder encoder,
             AuthenticationManager authManager,
             ProfileRepository profileRepository,
-            RefreshTokenRepository refreshTokenRepository) {
+            RefreshTokenRepository refreshTokenRepository,
+            JWTService jwtService) {
         this.repo = repo;
         this.encoder = encoder;
         this.authManager = authManager;
         this.profileRepository = profileRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.jwtService = jwtService;
     }
 
     public Photographer signup(SignupRequest request) {

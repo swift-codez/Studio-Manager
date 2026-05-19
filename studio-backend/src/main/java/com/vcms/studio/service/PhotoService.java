@@ -20,27 +20,33 @@ public class PhotoService {
     private static final long MAX_PHOTOS_PER_EVENT  = 1500;
     private static final long MAX_BYTES_PER_USER    = 50L * 1024 * 1024 * 1024; // 50GB
 
-    @Autowired
-    private AccessTokenRepository tokenRepo;
-
-    @Autowired
-    private PhotographerRepository photographerRepo;
+//    @Autowired
+//    private AccessTokenRepository tokenRepo;
+//
+//    @Autowired
+//    private PhotographerRepository photographerRepo;
 
     private final PhotoRepository photoRepo;
     private final FolderRepository folderRepo;
     private final GoogleDriveService driveService;
     private final B2StorageService b2Service;
+    private final AccessTokenRepository tokenRepo;
+    private final PhotographerRepository photographerRepo;
 
     public PhotoService(
             PhotoRepository photoRepo,
             FolderRepository folderRepo,
             GoogleDriveService driveService,
-            B2StorageService b2Service
+            B2StorageService b2Service,
+            AccessTokenRepository tokenRepo,
+            PhotographerRepository photographerRepo
     ) {
         this.photoRepo = photoRepo;
         this.folderRepo = folderRepo;
         this.driveService = driveService;
         this.b2Service = b2Service;
+        this.tokenRepo = tokenRepo;
+        this.photographerRepo = photographerRepo;
     }
 
     private String uploadWithRetry(UploadTask task) throws Exception {

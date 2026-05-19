@@ -24,7 +24,7 @@ public class AccessTokenController {
 //    }
 
     @PostMapping("/generate/{eventId}/{type}")
-    public AccessToken generateWithType(@PathVariable Long eventId,
+    public AccessToken generateWithType(@PathVariable UUID eventId,
                                         @PathVariable AccessType type) {
         return service.generateToken(eventId, type);
     }

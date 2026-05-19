@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -25,7 +26,7 @@ public class ZipService {
         this.jwtService = jwtService;
     }
 
-    public void streamFolderAsZip(Long folderId,
+    public void streamFolderAsZip(UUID folderId,
                                   String token,
                                   HttpServletResponse response) {
 

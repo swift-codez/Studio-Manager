@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @CrossOrigin(origins = {"http://localhost:3000","http://localhost:5173"})
 @RestController
@@ -23,7 +24,7 @@ public class FolderController {
     }
 
     @PostMapping
-    public Folder create(@RequestParam Long eventId,
+    public Folder create(@RequestParam UUID eventId,
                          @RequestParam String name) {
 
         return service.createFolder(eventId, name);
@@ -31,19 +32,19 @@ public class FolderController {
     }
 
     @GetMapping("/event/{eventId}")
-    public List<Folder> get(@PathVariable Long eventId) {
+    public List<Folder> get(@PathVariable UUID eventId) {
         return service.getFolders(eventId);
     }
 
     @GetMapping("/{folderId}")
-    public Folder getById(@PathVariable Long folderId) {
+    public Folder getById(@PathVariable UUID folderId) {
         return service.getFolderById(folderId);
     }
 
 
     @GetMapping("/{folderId}/download-zip")
     public void downloadFolderZip(
-            @PathVariable Long folderId,
+            @PathVariable UUID folderId,
             @RequestParam String token,
             HttpServletResponse response
     ) {

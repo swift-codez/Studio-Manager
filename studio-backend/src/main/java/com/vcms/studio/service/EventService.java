@@ -4,6 +4,7 @@ import com.vcms.studio.entity.*;
 import com.vcms.studio.repository.*;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class EventService {
@@ -17,7 +18,7 @@ public class EventService {
         this.clientRepo = clientRepo;
     }
 
-    public Event createEvent(Long clientId, String name) {
+    public Event createEvent(UUID clientId, String name) {
 
         Client client =
                 clientRepo.findById(clientId)
@@ -30,7 +31,7 @@ public class EventService {
         return eventRepo.save(event);
     }
 
-    public List<Event> getEvents(Long clientId) {
+    public List<Event> getEvents(UUID clientId) {
         return eventRepo.findByClientId(clientId);
     }
 }

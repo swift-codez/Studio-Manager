@@ -1,11 +1,13 @@
 package com.vcms.studio.dto;
 
+import java.util.UUID;
+
 public class LoginResponse {
     private String accessToken;
     private String refreshToken;
-    private Long photographerId;
+    private UUID photographerId;
 
-    public LoginResponse(String accessToken, String refreshToken, Long photographerId) {
+    public LoginResponse(String accessToken, String refreshToken, UUID photographerId) {
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
         this.photographerId = photographerId;
@@ -17,6 +19,6 @@ public class LoginResponse {
     public String getRefreshToken() { return refreshToken; }
     public void setRefreshToken(String refreshToken) { this.refreshToken = refreshToken; }
 
-    public Long getPhotographerId() { return photographerId; }
-    public void setPhotographerId(Long photographerId) { this.photographerId = photographerId; }
+    public UUID getPhotographerId() { return photographerId; }
+    public void setPhotographerId(UUID photographerId) { this.photographerId = photographerId; }
 }

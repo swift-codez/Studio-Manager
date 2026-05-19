@@ -6,19 +6,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.UUID;
 
-public interface PhotoRepository extends JpaRepository<Photo, Long> {
+public interface PhotoRepository extends JpaRepository<Photo, UUID> {
 
-    List<Photo> findByFolderId(Long folderId);
+    List<Photo> findByFolderId(UUID folderId);
 
-    void deleteByFolder_Id(Long folderId);
+    void deleteByFolder_Id(UUID folderId);
 
     // Count photos in a specific folder
-    long countByFolderId(Long folderId);
+    long countByFolderId(UUID folderId);
 
     // Count photos across all folders in an event
     @Query("SELECT COUNT(p) FROM Photo p WHERE p.folder.event.id = :eventId")
-    long countByEventId(@Param("eventId") Long eventId);
+    long countByEventId(@Param("eventId") UUID eventId);
 
     // Sum of original file sizes for a photographer across all their photos
     @Query("""
@@ -26,5 +27,5 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
         FROM Photo p
         WHERE p.folder.event.client.photographer.id = :photographerId
     """)
-    long sumOriginalSizeByPhotographerId(@Param("photographerId") Long photographerId);
+    long sumOriginalSizeByPhotographerId(@Param("photographerId") UUID photographerId);
 }

@@ -31,7 +31,7 @@ public class QRCodeService {
         this.tokenRepo = tokenRepo;
     }
 
-    public String generateForToken(Long tokenId) {
+    public String generateForToken(UUID tokenId) {
 
         AccessToken token =
                 tokenRepo.findById(tokenId)

@@ -12,10 +12,10 @@ import com.vcms.studio.repository.ClientRepository;
 
 import com.vcms.studio.service.PhotoService;
 import com.vcms.studio.service.PublicService;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @CrossOrigin(origins = "http://localhost:3000")
 @RestController
@@ -105,7 +105,7 @@ public class PublicController {
     @GetMapping("/folder/{token}/{folderId}")
     public List<PublicPhotoDTO> getPublicPhotos(
             @PathVariable String token,
-            @PathVariable Long folderId
+            @PathVariable UUID folderId
     ) {
         return photoService.getPhotosForPublic(token, folderId);
     }

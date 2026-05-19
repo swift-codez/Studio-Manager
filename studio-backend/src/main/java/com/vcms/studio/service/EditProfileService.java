@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.UUID;
+
 @Service
 public class EditProfileService {
     private ProfileRepository profileRepo;
@@ -16,12 +18,12 @@ public class EditProfileService {
         this.storageService = storageService;
     }
 
-    public PhotographerProfile getProfile(Long id) {
+    public PhotographerProfile getProfile(UUID id) {
         return profileRepo.findByPhotographerId(id)
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
     }
 
-    public PhotographerProfile setUsername(Long id , String name) {
+    public PhotographerProfile setUsername(UUID id , String name) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
                 .orElseThrow();
 
@@ -30,7 +32,7 @@ public class EditProfileService {
         return profileRepo.save(profile);
     }
 
-    public PhotographerProfile setSocialmediaUrl(Long id , String url) {
+    public PhotographerProfile setSocialmediaUrl(UUID id , String url) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
 
@@ -39,7 +41,7 @@ public class EditProfileService {
         return profileRepo.save(profile);
     }
 
-    public PhotographerProfile uploadAndSetProfilePicture(Long id, MultipartFile file) {
+    public PhotographerProfile uploadAndSetProfilePicture(UUID id, MultipartFile file) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
 
@@ -56,7 +58,7 @@ public class EditProfileService {
         return profileRepo.save(profile);
     }
 
-    public PhotographerProfile setStudioName(Long id , String name) {
+    public PhotographerProfile setStudioName(UUID id , String name) {
         PhotographerProfile profile = profileRepo.findByPhotographerId(id)
                 .orElseThrow();
 

@@ -5,6 +5,8 @@ import com.vcms.studio.service.EventService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
+
 @CrossOrigin(origins = "http://localhost:3000")
 @RestController
 @RequestMapping("/api/events")
@@ -17,14 +19,14 @@ public class EventController {
     }
 
     @PostMapping
-    public Event create(@RequestParam Long clientId,
+    public Event create(@RequestParam UUID clientId,
                         @RequestParam String name) {
 
         return service.createEvent(clientId, name);
     }
 
     @GetMapping("/client/{clientId}")
-    public List<Event> getByClient(@PathVariable Long clientId) {
+    public List<Event> getByClient(@PathVariable UUID clientId) {
         return service.getEvents(clientId);
     }
 }

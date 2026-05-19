@@ -8,6 +8,7 @@ import com.vcms.studio.repository.PhotographerRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ClientService {
@@ -57,7 +58,7 @@ public class ClientService {
 
 
     // Get single client
-    public Client getClientById(Long id) {
+    public Client getClientById(UUID id) {
 
         return clientRepo.findById(id)
                 .orElseThrow(() ->

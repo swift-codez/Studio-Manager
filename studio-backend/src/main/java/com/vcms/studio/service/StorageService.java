@@ -3,6 +3,8 @@ package com.vcms.studio.service;
 import com.vcms.studio.entity.GoogleDriveAccount;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.UUID;
+
 public interface StorageService {
 
     String uploadOriginal(MultipartFile file, String folderId);
@@ -21,7 +23,7 @@ public interface StorageService {
 
     boolean isDriveConnected(String email);
 
-    String uploadProfilePicture(MultipartFile file, Long photographerId);
+    String uploadProfilePicture(MultipartFile file, UUID photographerId);
 
     void deleteFile(String fileUrl);
 }

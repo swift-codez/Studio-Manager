@@ -20,7 +20,7 @@ public class AccessTokenService {
         this.eventRepo = eventRepo;
     }
 
-    public AccessToken generateToken(Long eventId, AccessType type) {
+    public AccessToken generateToken(UUID eventId, AccessType type) {
 
         Event event =
                 eventRepo.findById(eventId)

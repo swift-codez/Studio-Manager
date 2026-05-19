@@ -1,15 +1,23 @@
 package com.vcms.studio.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.UuidGenerator;
+
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
-@Table(name = "refresh_token")
+@Table(name = "refresh_token",
+        indexes = {
+                @Index(name = "idx_refresh_token_photographer_id", columnList = "photographer_id")
+        }
+)
 public class RefreshToken {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     @ManyToOne
     @JoinColumn(name = "photographer_id", nullable = false)
@@ -24,9 +32,8 @@ public class RefreshToken {
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // Getters & Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
     public Photographer getPhotographer() { return photographer; }
     public void setPhotographer(Photographer photographer) { this.photographer = photographer; }

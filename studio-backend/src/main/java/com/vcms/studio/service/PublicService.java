@@ -22,7 +22,7 @@ public class PublicService {
 
         AccessToken accessToken = tokenService.getByToken(token);
 
-        Long photographerId =
+        UUID photographerId =
                 accessToken.getEvent()
                         .getClient()
                         .getPhotographer()

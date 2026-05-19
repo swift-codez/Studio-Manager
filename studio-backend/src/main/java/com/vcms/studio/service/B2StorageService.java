@@ -115,7 +115,7 @@ public class B2StorageService implements StorageService {
     //profile picture updates
 
     @Override
-    public String uploadProfilePicture(MultipartFile file, Long photographerId) {
+    public String uploadProfilePicture(MultipartFile file, UUID photographerId) {
         try {
             byte[] bytes = file.getBytes();
 

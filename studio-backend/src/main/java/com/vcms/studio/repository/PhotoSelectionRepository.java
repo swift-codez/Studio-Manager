@@ -12,21 +12,21 @@ public interface PhotoSelectionRepository
         extends JpaRepository<PhotoSelection, Long> {
 
     Optional<PhotoSelection> findByPhotoIdAndTokenId(
-            Long photoId,
-            Long tokenId
+            UUID photoId,
+            UUID tokenId
     );
 
-    List<PhotoSelection> findByTokenId(Long tokenId);
+    List<PhotoSelection> findByTokenId(UUID tokenId);
 
     List<PhotoSelection> findByTokenIdAndStatusAndPhoto_Folder_Id(
-            Long tokenId,
+            UUID tokenId,
             SelectionStatus status,
-            Long folderId
+            UUID folderId
     );
 
     List<PhotoSelection> findByTokenIdAndPhoto_Folder_Id(
-            Long tokenId,
-            Long folderId
+            UUID tokenId,
+            UUID folderId
     );
 
 }

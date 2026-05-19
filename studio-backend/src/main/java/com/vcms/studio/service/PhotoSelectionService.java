@@ -34,7 +34,7 @@ public class PhotoSelectionService {
     }
 
     // Save or update selection
-    public PhotoSelection saveSelection(Long photoId,
+    public PhotoSelection saveSelection(UUID photoId,
                                         String tokenValue,
                                         SelectionStatus status) {
 
@@ -66,7 +66,7 @@ public class PhotoSelectionService {
     }
 
     // Photographer view selections by event
-    public List<PhotoSelection> getSelectionsByEvent(Long eventId) {
+    public List<PhotoSelection> getSelectionsByEvent(UUID eventId) {
 
         Event event =
                 eventRepo.findById(eventId)
@@ -79,7 +79,7 @@ public class PhotoSelectionService {
 
     // Finalize selection -> create new folder with selected photos
     @Transactional
-    public Folder finalizeSelection(Long folderId,
+    public Folder finalizeSelection(UUID folderId,
                                     String tokenValue) {
 
         AccessToken accessToken =
@@ -144,7 +144,7 @@ public class PhotoSelectionService {
     }
 
 
-    public List<PhotoSelection> getSelectionsForFolder(Long folderId,
+    public List<PhotoSelection> getSelectionsForFolder(UUID folderId,
                                                        String tokenValue) {
 
         AccessToken token =

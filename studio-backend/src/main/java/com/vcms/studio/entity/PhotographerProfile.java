@@ -1,28 +1,25 @@
 package com.vcms.studio.entity;
 
 import jakarta.persistence.*;
-import org.checkerframework.common.aliasing.qual.Unique;
+import org.hibernate.annotations.UuidGenerator;
 
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
 
 @Entity
-public class PhotographerProfile {
-    @Id
-    private Long id;
-
-    @PrePersist
-    public void generateId() {
-        if (this.id == null) {
-            this.id = generateRandomId();
+@Table(name = "photographer_profile",
+        indexes = {
+                @Index(name = "idx_photographer_profile_photographer_id", columnList = "photographer_id")
         }
-    }
+)
+public class PhotographerProfile {
 
-    private Long generateRandomId() {
-        return ThreadLocalRandom.current().nextLong(10000L, 1000000L);
-    }
+    @Id
+    @UuidGenerator
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     @OneToOne
-    @JoinColumn(name = "photographer_id" , nullable = false)
+    @JoinColumn(name = "photographer_id", nullable = false)
     private Photographer photographer;
 
     @Column(unique = true)
@@ -34,51 +31,21 @@ public class PhotographerProfile {
 
     private String profilePicture;
 
-    public Long getId() {
-        return id;
-    }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    public Photographer getPhotographer() { return photographer; }
+    public void setPhotographer(Photographer photographer) { this.photographer = photographer; }
 
-    public Photographer getPhotographer() {
-        return photographer;
-    }
+    public String getUserName() { return userName; }
+    public void setUserName(String userName) { this.userName = userName; }
 
-    public void setPhotographer(Photographer photographer) {
-        this.photographer = photographer;
-    }
+    public String getStudioName() { return studioName; }
+    public void setStudioName(String studioName) { this.studioName = studioName; }
 
-    public String getUserName() {
-        return userName;
-    }
+    public String getSocialmediaUrl() { return socialmediaUrl; }
+    public void setSocialmediaUrl(String socialmediaUrl) { this.socialmediaUrl = socialmediaUrl; }
 
-    public void setUserName(String userName) {
-        this.userName = userName;
-    }
-
-    public String getStudioName() {
-        return studioName;
-    }
-
-    public void setStudioName(String studioName) {
-        this.studioName = studioName;
-    }
-
-    public String getSocialmediaUrl() {
-        return socialmediaUrl;
-    }
-
-    public void setSocialmediaUrl(String socialmediaUrl) {
-        this.socialmediaUrl = socialmediaUrl;
-    }
-
-    public String getProfilePicture() {
-        return profilePicture;
-    }
-
-    public void setProfilePicture(String profilePicture) {
-        this.profilePicture = profilePicture;
-    }
+    public String getProfilePicture() { return profilePicture; }
+    public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
 }

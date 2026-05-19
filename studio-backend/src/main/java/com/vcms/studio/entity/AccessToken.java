@@ -1,29 +1,25 @@
 package com.vcms.studio.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.UuidGenerator;
+
 import java.time.LocalDateTime;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
 
 import com.vcms.studio.enums.AccessType;
 
-
 @Entity
-@Table(name = "access_token")
+@Table(name = "access_token",
+        indexes = {
+                @Index(name = "idx_access_token_event_id", columnList = "event_id")
+        }
+)
 public class AccessToken {
 
     @Id
-    private Long id;
-
-    @PrePersist
-    public void generateId() {
-        if (this.id == null) {
-            this.id = generateRandomId();
-        }
-    }
-
-    private Long generateRandomId() {
-        return ThreadLocalRandom.current().nextLong(10000L, 1000000L);
-    }
+    @UuidGenerator
+    @Column(updatable = false, nullable = false)
+    private UUID id;
 
     @ManyToOne
     @JoinColumn(name = "event_id", nullable = false)
@@ -32,51 +28,32 @@ public class AccessToken {
     @Column(unique = true, nullable = false)
     private String token;
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public AccessType getAccessType() {
-        return accessType;
-    }
-
-    public void setAccessType(AccessType accessType) {
-        this.accessType = accessType;
-    }
-
     @Enumerated(EnumType.STRING)
     private AccessType accessType;
 
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public String getToken() {
-        return token;
-    }
-
-    public void setToken(String token) {
-        this.token = token;
-    }
-
-    public Event getEvent() {
-        return event;
-    }
-
-    public void setEvent(Event event) {
-        this.event = event;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    private LocalDateTime expiresAt = LocalDateTime.now().plusMonths(3);
 
+    public boolean isExpired() {
+        return LocalDateTime.now().isAfter(expiresAt);
+    }
+
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+
+    public Event getEvent() { return event; }
+    public void setEvent(Event event) { this.event = event; }
+
+    public String getToken() { return token; }
+    public void setToken(String token) { this.token = token; }
+
+    public AccessType getAccessType() { return accessType; }
+    public void setAccessType(AccessType accessType) { this.accessType = accessType; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDateTime getExpiresAt() { return expiresAt; }
+    public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
 }

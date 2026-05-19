@@ -5,13 +5,12 @@ import com.vcms.studio.entity.*;
 import com.vcms.studio.repository.*;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class PhotoService {
@@ -63,7 +62,7 @@ public class PhotoService {
         String run() throws Exception;
     }
 
-    public void uploadPhotos(Long folderId, MultipartFile[] files, MultipartFile[] compressed) {
+    public void uploadPhotos(UUID folderId, MultipartFile[] files, MultipartFile[] compressed) {
 
         Folder folder = folderRepo.findById(folderId).orElseThrow();
         Event event = folder.getEvent();
@@ -168,15 +167,15 @@ public class PhotoService {
         photographerRepo.save(photographer);
     }
 
-    public List<Photo> getPhotos(Long folderId) {
+    public List<Photo> getPhotos(UUID folderId) {
         return photoRepo.findByFolderId(folderId);
     }
 
-    public Photo getPhotoById(Long id) {
+    public Photo getPhotoById(UUID id) {
         return photoRepo.findById(id).orElseThrow();
     }
 
-    public List<PublicPhotoDTO> getPhotosForPublic(String tokenValue, Long folderId) {
+    public List<PublicPhotoDTO> getPhotosForPublic(String tokenValue, UUID folderId) {
 
         AccessToken token  = tokenRepo.findByToken(tokenValue).orElseThrow();
         Folder      folder = folderRepo.findById(folderId).orElseThrow();

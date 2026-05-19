@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.UUID;
 
 @CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
 @RestController
@@ -28,7 +29,7 @@ public class PhotoController {
 
     @PostMapping("/upload")
     public String uploadPhotos(
-            @RequestParam Long folderId,
+            @RequestParam UUID folderId,
             @RequestParam MultipartFile[] files,
             @RequestParam MultipartFile[] compressed
     ) {
@@ -52,7 +53,7 @@ public class PhotoController {
     }
 
     @GetMapping("/folder/{folderId}")
-    public List<PublicPhotoDTO> getPhotos(@PathVariable Long folderId) {
+    public List<PublicPhotoDTO> getPhotos(@PathVariable UUID folderId) {
 
         List<Photo> photos = service.getPhotos(folderId);
 
@@ -64,14 +65,14 @@ public class PhotoController {
     }
 
     @GetMapping("/original/{photoId}")
-    public ResponseEntity<String> getOriginal(@PathVariable Long photoId) {
+    public ResponseEntity<String> getOriginal(@PathVariable UUID photoId) {
         Photo photo = service.getPhotoById(photoId);
         String imageUrl = "https://lh3.googleusercontent.com/d/" + photo.getOriginalUrl();
         return ResponseEntity.ok(imageUrl);
     }
 
     @GetMapping("/compressed/{photoId}")
-    public ResponseEntity<String> getCompressed(@PathVariable Long photoId) {
+    public ResponseEntity<String> getCompressed(@PathVariable UUID photoId) {
         Photo photo = service.getPhotoById(photoId);
         return ResponseEntity.ok(photo.getCompressedUrl());
     }

@@ -19,7 +19,7 @@ public class PhotoSelectionController {
 
     // Public (client) save selection
     @PostMapping
-    public Object save(@RequestParam Long photoId,
+    public Object save(@RequestParam UUID photoId,
                        @RequestParam String token,
                        @RequestParam SelectionStatus status) {
 
@@ -28,20 +28,20 @@ public class PhotoSelectionController {
 
     // Photographer view selections
     @GetMapping("/event/{eventId}")
-    public Object get(@PathVariable Long eventId) {
+    public Object get(@PathVariable UUID eventId) {
         return service.getSelectionsByEvent(eventId);
     }
 
     // Public finalize selection
     @PostMapping("/finalize/{folderId}/{token}")
-    public Object finalizeSelection(@PathVariable Long folderId,
+    public Object finalizeSelection(@PathVariable UUID folderId,
                                     @PathVariable String token) {
 
         return service.finalizeSelection(folderId, token);
     }
 
     @GetMapping("/folder/{folderId}/{token}")
-    public Object getSelectionsForFolder(@PathVariable Long folderId,
+    public Object getSelectionsForFolder(@PathVariable UUID folderId,
                                          @PathVariable String token) {
 
         return service.getSelectionsForFolder(folderId, token);

@@ -4,6 +4,7 @@ import com.vcms.studio.entity.*;
 import com.vcms.studio.repository.*;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class FolderService {
@@ -17,7 +18,7 @@ public class FolderService {
         this.eventRepo = eventRepo;
     }
 
-    public Folder createFolder(Long eventId, String name) {
+    public Folder createFolder(UUID eventId, String name) {
         Event event = eventRepo.findById(eventId).orElseThrow();
         Folder folder = new Folder();
         folder.setName(name);
@@ -25,12 +26,12 @@ public class FolderService {
         return folderRepo.save(folder);
     }
 
-    public Folder getFolderById(Long folderId) {
+    public Folder getFolderById(UUID folderId) {
         return folderRepo.findById(folderId)
                 .orElseThrow(() -> new RuntimeException("Folder not found"));
     }
 
-    public List<Folder> getFolders(Long eventId) {
+    public List<Folder> getFolders(UUID eventId) {
         return folderRepo.findByEventId(eventId);
     }
 }

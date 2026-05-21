@@ -1,14 +1,23 @@
 import axios from 'axios';
 
+// Access token lives in memory only — never localStorage
+let inMemoryAccessToken: string | null = null;
+
+export const setAccessToken = (token: string | null) => {
+  inMemoryAccessToken = token;
+};
+
+export const getAccessToken = () => inMemoryAccessToken;
+
 const api = axios.create({
   baseURL: 'http://localhost:8080',
+  withCredentials: true, // sends httpOnly cookie automatically
 });
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (inMemoryAccessToken) {
+      config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
     return config;
   },
@@ -20,55 +29,32 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // If 401 and we haven't already tried to refresh
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
-        const refreshToken = localStorage.getItem('refreshToken');
-        
-        if (!refreshToken) {
-          throw new Error('No refresh token');
-        }
+        // Cookie is sent automatically — no body needed
+        const res = await axios.post(
+          'http://localhost:8080/api/auth/refresh',
+          {},
+          { withCredentials: true }
+        );
 
-        // Call refresh endpoint
-        const res = await axios.post('http://localhost:8080/api/auth/refresh', {
-          refreshToken,
-        });
-
-        // Save new access token
-        localStorage.setItem('token', res.data.accessToken);
-
-        // Retry original request with new token
+        setAccessToken(res.data.accessToken);
         originalRequest.headers.Authorization = `Bearer ${res.data.accessToken}`;
         return api(originalRequest);
 
       } catch (refreshError) {
-        // Refresh failed, logout user
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
+        // Refresh token expired or invalid — force logout
+        setAccessToken(null);
         localStorage.removeItem('photographerId');
-        
-        if (!window.location.pathname.includes('/login') && 
-            !window.location.pathname.includes('/signup') && 
-            !window.location.pathname.includes('/public')) {
+
+        const path = window.location.pathname;
+        if (!path.includes('/login') && !path.includes('/signup') && !path.includes('/public')) {
           window.location.href = '/login';
         }
-        
-        return Promise.reject(refreshError);
-      }
-    }
 
-    // Other 401/403 errors without refresh token
-    if (error.response?.status === 401 || error.response?.status === 403) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('photographerId');
-      
-      if (!window.location.pathname.includes('/login') && 
-          !window.location.pathname.includes('/signup') && 
-          !window.location.pathname.includes('/public')) {
-        window.location.href = '/login';
+        return Promise.reject(refreshError);
       }
     }
 

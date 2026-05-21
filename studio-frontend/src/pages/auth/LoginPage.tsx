@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import api from "../../services/api";
+import api, { setAccessToken } from "../../services/api";
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -9,41 +9,32 @@ const LoginPage: React.FC = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async () => {
+  const handleLogin = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      const res = await api.post("/api/auth/login", {
-        email,
-        password,
-      });
+      const res = await api.post("/api/auth/login", { email, password });
 
-      // Store both tokens
-      localStorage.setItem("token", res.data.accessToken);
-      localStorage.setItem("refreshToken", res.data.refreshToken);
+      setAccessToken(res.data.accessToken);           // token in memory
       localStorage.setItem("photographerId", res.data.photographerId);
-
-      navigate("/dashboard");
+      navigate("/dashboard");                          // SPA navigation — no page reload
 
     } catch (err: any) {
       console.error("Login error:", err);
 
-      if (err.response?.data?.message) {
-        setError(err.response.data.message);
+      if (err.response?.status === 429) {
+        setError(err.response.data?.message || "Too many attempts. Please wait and try again.");
       } else if (err.response?.status === 401) {
         setError("Invalid email or password");
+      } else if (err.response?.data?.message) {
+        setError(err.response.data.message);
       } else {
         setError("Something went wrong. Please try again.");
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !loading) {
-      handleLogin();
     }
   };
 
@@ -86,15 +77,16 @@ const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <div style={{ marginTop: '2rem' }}>
+          <form onSubmit={handleLogin} style={{ marginTop: '2rem' }}>
             <div style={{ marginBottom: '1rem' }}>
               <label className="label-text">Email Address</label>
               <input
+                type="email"
                 placeholder="name@studio.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                onKeyPress={handleKeyPress}
                 disabled={loading}
+                autoComplete="email"
               />
             </div>
 
@@ -105,20 +97,20 @@ const LoginPage: React.FC = () => {
                 placeholder="••••••••"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                onKeyPress={handleKeyPress}
                 disabled={loading}
+                autoComplete="current-password"
               />
             </div>
 
-            <button 
-              className="btn-primary" 
-              style={{ width: '100%', marginTop: '1rem' }} 
-              onClick={handleLogin}
+            <button
+              type="submit"
+              className="btn-primary"
+              style={{ width: '100%', marginTop: '1rem' }}
               disabled={loading}
             >
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
-          </div>
+          </form>
 
           <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '2rem' }}>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>

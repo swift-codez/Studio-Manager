@@ -23,9 +23,11 @@ import OrdersPage from '../pages/studio/OrdersPage';
 import ProfilePage from '../pages/studio/ProfilePage';
 
 import MainLayout from '../components/layout/MainLayout';
+import { getAccessToken } from '../services/api'; // ← use memory token
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const token = localStorage.getItem('token');
+  // Check in-memory token instead of localStorage
+  const token = getAccessToken();
   if (!token) return <Navigate to="/login" replace />;
   return <MainLayout>{children}</MainLayout>;
 };
@@ -55,14 +57,7 @@ const AppRoutes: React.FC = () => {
         <Route path="/studio/expenses" element={<ProtectedRoute><ExpensesPage /></ProtectedRoute>} />
         <Route path="/studio/revenue" element={<ProtectedRoute><RevenuePage /></ProtectedRoute>} />
         <Route path="/studio/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
-        <Route 
-  path="/profile/:id" 
-  element={
-    <ProtectedRoute>
-      <ProfilePage />
-    </ProtectedRoute>
-  } 
-/>
+        <Route path="/profile/:id" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
         {/* CLIENT PUBLIC FLOW */}
         <Route path="/public/:token" element={<PublicLayout><ClientRegisterPage /></PublicLayout>} />

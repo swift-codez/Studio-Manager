@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import api from "../../services/api";
+import api, { getAccessToken } from "../../services/api";
 import { compressImage } from "../../services/compressImages";
 
 const FolderPage: React.FC = () => {
@@ -56,7 +56,8 @@ const FolderPage: React.FC = () => {
     try {
       const res = await api.get("/api/drive/status");
       if (!res.data.connected) {
-        const token = localStorage.getItem("token");
+        // Token is in memory — send it as a query param for the OAuth redirect
+        const token = getAccessToken(); // ← import getAccessToken from api.ts
         window.location.href = `http://localhost:8080/api/drive/connect?token=${token}`;
         return false;
       }
@@ -68,8 +69,64 @@ const FolderPage: React.FC = () => {
     }
   };
 
+  // Add this function inside the component (above uploadPhotos)
+  const filterValidImages = (fileList: FileList): File[] => {
+    const ALLOWED_MIME_TYPES = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/heic',
+      'image/heif',
+    ];
+
+    const MAX_FILE_SIZE_MB = 50;
+    const MAX_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
+    const rejected: string[] = [];
+    const valid: File[] = [];
+
+    Array.from(fileList).forEach(file => {
+      // Check MIME type
+      if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
+        rejected.push(`${file.name} (not an image)`);
+        return;
+      }
+
+      // Check file size
+      if (file.size > MAX_BYTES) {
+        rejected.push(`${file.name} (exceeds ${MAX_FILE_SIZE_MB}MB)`);
+        return;
+      }
+
+      // Check file extension matches MIME (catches renamed files e.g. malware.exe → malware.jpg)
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
+      if (!ALLOWED_EXTENSIONS.includes(ext)) {
+        rejected.push(`${file.name} (suspicious extension)`);
+        return;
+      }
+
+      valid.push(file);
+    });
+
+    if (rejected.length > 0) {
+      alert(`Skipped ${rejected.length} file(s):\n\n${rejected.join('\n')}`);
+    }
+
+    return valid;
+  };
+
   const uploadPhotos = async () => {
     if (!files || files.length === 0) return;
+
+    const fileArray = filterValidImages(files);
+
+    if (fileArray.length === 0) {
+      alert("No valid image files to upload.");
+      setUploading(false);
+      return;
+    }
 
     const driveReady = await ensureDriveConnected();
     if (!driveReady) return;
@@ -80,7 +137,6 @@ const FolderPage: React.FC = () => {
 
     const CHUNK_SIZE = 3;
     const DELAY = 500;
-    const fileArray = Array.from(files);
     const total = fileArray.length;
     const totalChunks = Math.ceil(total / CHUNK_SIZE);
 
@@ -227,7 +283,7 @@ const FolderPage: React.FC = () => {
   };
 
   const handleDownloadAll = () => {
-    const token = localStorage.getItem("token");
+    const token = getAccessToken(); // ← was localStorage.getItem("token")
     const url = `http://localhost:8080/api/folders/${id}/download-zip?token=${token}`;
     const link = document.createElement("a");
     link.href = url;

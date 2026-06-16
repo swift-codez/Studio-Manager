@@ -56,7 +56,6 @@ public class GoogleDriveService implements StorageService {
                         .setAuthorization("Bearer " + accessToken)
         ).setApplicationName("VCMS").build();
     }
-
     public Drive getDriveForCurrentUser() {
         try {
             Authentication auth =
@@ -357,8 +356,30 @@ public class GoogleDriveService implements StorageService {
     }
 
     @Override
-    public void deleteFile(String fileUrl) {
+    public void deleteFile(String driveFileId) {
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            String email = auth.getName();
+            GoogleDriveAccount account = driveRepo.findByPhotographerEmail(email).orElse(null);
 
+            if (account == null) {
+                System.err.println("Drive not connected for: " + email + ", skipping Drive delete");
+                return;
+            }
+
+            String accessToken = account.getAccessToken();
+            if (account.getExpiresAt() < System.currentTimeMillis()) {
+                accessToken = refreshAccessToken(account);
+            }
+
+            Drive drive = getDrive(accessToken);
+            drive.files().delete(driveFileId).execute();
+            System.out.println("Deleted from Drive: " + driveFileId);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.err.println("Drive delete failed for: " + driveFileId + " — " + e.getMessage());
+        }
     }
 
     private String refreshAccessToken(GoogleDriveAccount account) {

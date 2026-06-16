@@ -76,4 +76,10 @@ public class PhotoController {
         Photo photo = service.getPhotoById(photoId);
         return ResponseEntity.ok(photo.getCompressedUrl());
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deletePhoto(@PathVariable UUID id) {
+        service.deletePhoto(id);
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 
 const ClientPage: React.FC = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [events, setEvents] = useState<any[]>([]);
   const [name, setName] = useState("");
 
@@ -36,9 +37,7 @@ const ClientPage: React.FC = () => {
           <h2 style={{ margin: 0 }}>Client Events</h2>
           <span style={{ color: 'var(--text-muted)' }}>Manage photo sessions and collections</span>
         </div>
-        <Link to="/dashboard">
-          <button className="btn-secondary">← Dashboard</button>
-        </Link>
+        <button className="btn-secondary" onClick={() => navigate("/dashboard")}>← Dashboard</button>
       </div>
 
       <div className="card">
@@ -55,13 +54,31 @@ const ClientPage: React.FC = () => {
 
       <h3 style={{ margin: '2rem 0 1rem 0' }}>Events</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
-        {events.map(e => (
-          <div key={e.id} className="card" style={{ marginBottom: 0, borderLeft: '4px solid var(--accent-primary)' }}>
+        {events.map(ev => (
+          <div key={ev.id} className="card" style={{ marginBottom: 0, borderLeft: '4px solid var(--accent-primary)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>{e.name}</span>
-              <Link to={`/event/${e.id}`} style={{ fontSize: '0.9rem', color: 'var(--accent-primary)' }}>
-                Manage →
-              </Link>
+              <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>{ev.name}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <Link
+                  to={`/event/${ev.id}`}
+                  state={{ clientId: id }}
+                  style={{ fontSize: '0.9rem', color: 'var(--accent-primary)' }}
+                >
+                  Manage →
+                </Link>
+                <button
+                  className="btn-secondary"
+                  style={{ color: '#fca5a5', borderColor: 'rgba(239,68,68,0.3)', fontSize: '0.85rem', padding: '6px 14px' }}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    if (!window.confirm(`Delete event "${ev.name}" and all its folders and photos? This cannot be undone.`)) return;
+                    await api.delete(`/api/events/${ev.id}`);
+                    setEvents(prev => prev.filter(event => event.id !== ev.id));
+                  }}
+                >
+                  🗑 Delete
+                </button>
+              </div>
             </div>
           </div>
         ))}

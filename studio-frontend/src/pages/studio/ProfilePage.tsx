@@ -51,10 +51,7 @@ const getCroppedImg = async (
     croppedAreaPixels.y,
     croppedAreaPixels.width,
     croppedAreaPixels.height,
-    0,
-    0,
-    size,
-    size
+    0, 0, size, size
   );
 
   return new Promise((resolve, reject) => {
@@ -111,35 +108,23 @@ const CropperModal: React.FC<CropperModalProps> = ({ onDone, onCancel }) => {
     <div className="cropper-overlay">
       <div className="cropper-modal">
         {!imageSrc ? (
-          // STEP 1 — Pick file
           <div className="cropper-upload-step">
             <div className="cropper-upload-icon">📷</div>
             <p className="cropper-upload-hint">Choose a photo from your device</p>
             <label className="btn-primary cropper-file-label">
               Browse Files
-              <input
-                type="file"
-                accept="image/*"
-                onChange={onFileChange}
-                style={{ display: "none" }}
-              />
+              <input type="file" accept="image/*" onChange={onFileChange} style={{ display: "none" }} />
             </label>
-            <button
-              className="btn-secondary"
-              onClick={onCancel}
-              style={{ marginTop: "0.75rem", width: "100%" }}
-            >
+            <button className="btn-secondary" onClick={onCancel} style={{ marginTop: "0.75rem", width: "100%" }}>
               Cancel
             </button>
           </div>
         ) : (
-          // STEP 2 — Crop
           <>
             <div className="cropper-header">
               <h3 style={{ margin: 0 }}>Adjust your photo</h3>
               <p className="cropper-subtext">Scroll to zoom · Drag to reposition</p>
             </div>
-
             <div className="cropper-area">
               <Cropper
                 image={imageSrc}
@@ -153,35 +138,19 @@ const CropperModal: React.FC<CropperModalProps> = ({ onDone, onCancel }) => {
                 onCropComplete={onCropComplete}
               />
             </div>
-
             <div className="cropper-zoom-row">
               <span className="cropper-zoom-label">Zoom</span>
               <input
-                type="range"
-                min={1}
-                max={3}
-                step={0.01}
-                value={zoom}
+                type="range" min={1} max={3} step={0.01} value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
                 className="cropper-zoom-slider"
               />
             </div>
-
             <div className="cropper-actions">
-              <button
-                className="btn-secondary"
-                onClick={() => setImageSrc(null)}
-                disabled={processing}
-                style={{ flex: 1 }}
-              >
+              <button className="btn-secondary" onClick={() => setImageSrc(null)} disabled={processing} style={{ flex: 1 }}>
                 ← Back
               </button>
-              <button
-                className="btn-primary"
-                onClick={handleConfirm}
-                disabled={processing}
-                style={{ flex: 1 }}
-              >
+              <button className="btn-primary" onClick={handleConfirm} disabled={processing} style={{ flex: 1 }}>
                 {processing ? "Processing..." : "Use Photo"}
               </button>
             </div>
@@ -205,14 +174,11 @@ const ProfilePage: React.FC = () => {
   const [socialUrl, setSocialUrl] = useState("");
   const [picture, setPicture] = useState("");
   const [previewPicture, setPreviewPicture] = useState("");
-
   const [pictureFile, setPictureFile] = useState<File | null>(null);
   const [showCropper, setShowCropper] = useState(false);
-
   const [editMode, setEditMode] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // ── Load Profile ───────────────────────────────────────────────────────
   const loadProfile = async () => {
     try {
       setLoading(true);
@@ -235,18 +201,14 @@ const ProfilePage: React.FC = () => {
     if (id) loadProfile();
   }, [id]);
 
-  // ── Update Functions ───────────────────────────────────────────────────
   const updateUsername = async () => {
     try {
       setSaving(true);
       await api.put(`/api/profile/${id}/username`, null, { params: { name: userName } });
       alert("Username updated successfully");
       setEditMode(null);
-    } catch {
-      alert("Failed to update username");
-    } finally {
-      setSaving(false);
-    }
+    } catch { alert("Failed to update username"); }
+    finally { setSaving(false); }
   };
 
   const updateStudio = async () => {
@@ -255,11 +217,8 @@ const ProfilePage: React.FC = () => {
       await api.put(`/api/profile/${id}/studio`, null, { params: { name: studioName } });
       alert("Studio name updated successfully");
       setEditMode(null);
-    } catch {
-      alert("Failed to update studio");
-    } finally {
-      setSaving(false);
-    }
+    } catch { alert("Failed to update studio"); }
+    finally { setSaving(false); }
   };
 
   const updateSocial = async () => {
@@ -268,11 +227,8 @@ const ProfilePage: React.FC = () => {
       await api.put(`/api/profile/${id}/social`, null, { params: { url: socialUrl } });
       alert("Social URL updated successfully");
       setEditMode(null);
-    } catch {
-      alert("Failed to update social URL");
-    } finally {
-      setSaving(false);
-    }
+    } catch { alert("Failed to update social URL"); }
+    finally { setSaving(false); }
   };
 
   const updatePicture = async (file: File) => {
@@ -287,35 +243,21 @@ const ProfilePage: React.FC = () => {
       setPicture(res.data.profilePicture || "");
       setPreviewPicture(res.data.profilePicture || "");
       setPictureFile(null);
-    } catch {
-      alert("Failed to update profile picture");
-    } finally {
-      setSaving(false);
-    }
+    } catch { alert("Failed to update profile picture"); }
+    finally { setSaving(false); }
   };
 
-  // ── Guards ─────────────────────────────────────────────────────────────
   if (loading) {
-    return (
-      <div style={{ padding: "2rem", textAlign: "center" }}>
-        <p style={{ color: "var(--text-muted)" }}>Loading profile...</p>
-      </div>
-    );
+    return <div style={{ padding: "2rem", textAlign: "center" }}><p style={{ color: "var(--text-muted)" }}>Loading profile...</p></div>;
   }
 
   if (!profile) {
-    return (
-      <div style={{ padding: "2rem", textAlign: "center" }}>
-        <p style={{ color: "var(--text-muted)" }}>Profile not found</p>
-      </div>
-    );
+    return <div style={{ padding: "2rem", textAlign: "center" }}><p style={{ color: "var(--text-muted)" }}>Profile not found</p></div>;
   }
 
-  // ── Render ─────────────────────────────────────────────────────────────
   return (
     <div className="fade-in" style={{ maxWidth: "900px", margin: "0 auto", padding: "2rem" }}>
 
-      {/* Cropper Modal */}
       {showCropper && (
         <CropperModal
           onCancel={() => setShowCropper(false)}
@@ -330,34 +272,20 @@ const ProfilePage: React.FC = () => {
       {/* HEADER */}
       <div style={{ marginBottom: "3rem" }}>
         <button
-          onClick={() => navigate(-1)}
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--text-muted)",
-            cursor: "pointer",
-            fontSize: "1.2rem",
-            marginBottom: "1rem",
-            padding: 0,
-          }}
+          className="btn-secondary"
+          onClick={() => navigate("/dashboard")}
+          style={{ marginBottom: "1rem" }}
         >
-          ← Back
+          ← Dashboard
         </button>
-        <h1 style={{ margin: "0 0 0.5rem 0", fontSize: "2rem", fontWeight: 800 }}>
-          Profile Settings
-        </h1>
-        <p style={{ color: "var(--text-muted)", margin: 0 }}>
-          Customize your profile and studio information
-        </p>
+        <h1 style={{ margin: "0 0 0.5rem 0", fontSize: "2rem", fontWeight: 800 }}>Profile Settings</h1>
+        <p style={{ color: "var(--text-muted)", margin: 0 }}>Customize your profile and studio information</p>
       </div>
 
       {/* PROFILE PICTURE */}
       <div className="card" style={{ marginBottom: "2rem", padding: "2rem" }}>
         <h3 style={{ marginTop: 0, marginBottom: "1.5rem" }}>Profile Picture</h3>
-
         <div style={{ display: "flex", gap: "2rem", flexWrap: "wrap", alignItems: "flex-start" }}>
-
-          {/* PREVIEW */}
           <div style={{ flex: "0 0 200px", textAlign: "center" }}>
             <div className="profile-picture-ring">
               {previewPicture ? (
@@ -377,33 +305,18 @@ const ProfilePage: React.FC = () => {
               </p>
             )}
           </div>
-
-          {/* ACTIONS */}
           <div style={{ flex: "1", minWidth: "250px", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-            <button
-              className="btn-secondary"
-              onClick={() => setShowCropper(true)}
-              style={{ width: "100%" }}
-            >
+            <button className="btn-secondary" onClick={() => setShowCropper(true)} style={{ width: "100%" }}>
               {picture ? "Change Picture" : "Upload Picture"}
             </button>
-
             {pictureFile && (
               <>
-                <button
-                  className="btn-primary"
-                  onClick={() => updatePicture(pictureFile)}
-                  disabled={saving}
-                  style={{ width: "100%" }}
-                >
+                <button className="btn-primary" onClick={() => updatePicture(pictureFile)} disabled={saving} style={{ width: "100%" }}>
                   {saving ? "Uploading..." : "Save Picture"}
                 </button>
                 <button
                   className="btn-secondary"
-                  onClick={() => {
-                    setPictureFile(null);
-                    setPreviewPicture(profile.profilePicture || "");
-                  }}
+                  onClick={() => { setPictureFile(null); setPreviewPicture(profile.profilePicture || ""); }}
                   disabled={saving}
                   style={{ width: "100%" }}
                 >
@@ -423,30 +336,15 @@ const ProfilePage: React.FC = () => {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
             <h3 style={{ margin: 0 }}>Username</h3>
             {editMode !== "username" && (
-              <button
-                className="btn-secondary"
-                onClick={() => setEditMode("username")}
-                style={{ padding: "6px 12px", fontSize: "0.85rem" }}
-              >
-                Edit
-              </button>
+              <button className="btn-secondary" onClick={() => setEditMode("username")} style={{ padding: "6px 12px", fontSize: "0.85rem" }}>Edit</button>
             )}
           </div>
           {editMode === "username" ? (
             <div>
-              <input
-                placeholder="Enter your username"
-                value={userName}
-                onChange={(e) => setUserName(e.target.value)}
-                style={{ marginBottom: "1rem" }}
-              />
+              <input placeholder="Enter your username" value={userName} onChange={(e) => setUserName(e.target.value)} style={{ marginBottom: "1rem" }} />
               <div style={{ display: "flex", gap: "10px" }}>
-                <button className="btn-primary" onClick={updateUsername} disabled={saving} style={{ flex: 1 }}>
-                  {saving ? "Saving..." : "Save"}
-                </button>
-                <button className="btn-secondary" onClick={() => { setEditMode(null); setUserName(profile.userName || ""); }} disabled={saving} style={{ flex: 1 }}>
-                  Cancel
-                </button>
+                <button className="btn-primary" onClick={updateUsername} disabled={saving} style={{ flex: 1 }}>{saving ? "Saving..." : "Save"}</button>
+                <button className="btn-secondary" onClick={() => { setEditMode(null); setUserName(profile.userName || ""); }} disabled={saving} style={{ flex: 1 }}>Cancel</button>
               </div>
             </div>
           ) : (
@@ -459,30 +357,15 @@ const ProfilePage: React.FC = () => {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
             <h3 style={{ margin: 0 }}>Studio Name</h3>
             {editMode !== "studio" && (
-              <button
-                className="btn-secondary"
-                onClick={() => setEditMode("studio")}
-                style={{ padding: "6px 12px", fontSize: "0.85rem" }}
-              >
-                Edit
-              </button>
+              <button className="btn-secondary" onClick={() => setEditMode("studio")} style={{ padding: "6px 12px", fontSize: "0.85rem" }}>Edit</button>
             )}
           </div>
           {editMode === "studio" ? (
             <div>
-              <input
-                placeholder="Enter your studio name"
-                value={studioName}
-                onChange={(e) => setStudioName(e.target.value)}
-                style={{ marginBottom: "1rem" }}
-              />
+              <input placeholder="Enter your studio name" value={studioName} onChange={(e) => setStudioName(e.target.value)} style={{ marginBottom: "1rem" }} />
               <div style={{ display: "flex", gap: "10px" }}>
-                <button className="btn-primary" onClick={updateStudio} disabled={saving} style={{ flex: 1 }}>
-                  {saving ? "Saving..." : "Save"}
-                </button>
-                <button className="btn-secondary" onClick={() => { setEditMode(null); setStudioName(profile.studioName || ""); }} disabled={saving} style={{ flex: 1 }}>
-                  Cancel
-                </button>
+                <button className="btn-primary" onClick={updateStudio} disabled={saving} style={{ flex: 1 }}>{saving ? "Saving..." : "Save"}</button>
+                <button className="btn-secondary" onClick={() => { setEditMode(null); setStudioName(profile.studioName || ""); }} disabled={saving} style={{ flex: 1 }}>Cancel</button>
               </div>
             </div>
           ) : (
@@ -495,39 +378,21 @@ const ProfilePage: React.FC = () => {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
             <h3 style={{ margin: 0 }}>Social Media URL</h3>
             {editMode !== "social" && (
-              <button
-                className="btn-secondary"
-                onClick={() => setEditMode("social")}
-                style={{ padding: "6px 12px", fontSize: "0.85rem" }}
-              >
-                Edit
-              </button>
+              <button className="btn-secondary" onClick={() => setEditMode("social")} style={{ padding: "6px 12px", fontSize: "0.85rem" }}>Edit</button>
             )}
           </div>
           {editMode === "social" ? (
             <div>
-              <input
-                type="url"
-                placeholder="https://instagram.com/yourprofile"
-                value={socialUrl}
-                onChange={(e) => setSocialUrl(e.target.value)}
-                style={{ marginBottom: "1rem" }}
-              />
+              <input type="url" placeholder="https://instagram.com/yourprofile" value={socialUrl} onChange={(e) => setSocialUrl(e.target.value)} style={{ marginBottom: "1rem" }} />
               <div style={{ display: "flex", gap: "10px" }}>
-                <button className="btn-primary" onClick={updateSocial} disabled={saving} style={{ flex: 1 }}>
-                  {saving ? "Saving..." : "Save"}
-                </button>
-                <button className="btn-secondary" onClick={() => { setEditMode(null); setSocialUrl(profile.socialmediaUrl || ""); }} disabled={saving} style={{ flex: 1 }}>
-                  Cancel
-                </button>
+                <button className="btn-primary" onClick={updateSocial} disabled={saving} style={{ flex: 1 }}>{saving ? "Saving..." : "Save"}</button>
+                <button className="btn-secondary" onClick={() => { setEditMode(null); setSocialUrl(profile.socialmediaUrl || ""); }} disabled={saving} style={{ flex: 1 }}>Cancel</button>
               </div>
             </div>
           ) : (
             <p style={{ margin: 0, fontSize: "1.1rem", fontWeight: 500 }}>
               {socialUrl ? (
-                <a href={socialUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)", textDecoration: "none" }}>
-                  {socialUrl}
-                </a>
+                <a href={socialUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)", textDecoration: "none" }}>{socialUrl}</a>
               ) : "Not set"}
             </p>
           )}

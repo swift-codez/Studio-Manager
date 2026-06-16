@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import api, { getAccessToken } from "../../services/api";
 import { compressImage } from "../../services/compressImages";
 
 const FolderPage: React.FC = () => {
   const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const eventId = (location.state as any)?.eventId;
 
   const [uploadPercent, setUploadPercent] = useState<number>(0);
   const [photos, setPhotos] = useState<any[]>([]);
@@ -34,9 +38,7 @@ const FolderPage: React.FC = () => {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (
-        window.innerHeight + window.scrollY >= document.body.offsetHeight - 500
-      ) {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500) {
         setVisibleCount(prev => prev + 12);
       }
     };
@@ -56,8 +58,7 @@ const FolderPage: React.FC = () => {
     try {
       const res = await api.get("/api/drive/status");
       if (!res.data.connected) {
-        // Token is in memory — send it as a query param for the OAuth redirect
-        const token = getAccessToken(); // ← import getAccessToken from api.ts
+        const token = getAccessToken();
         window.location.href = `http://localhost:8080/api/drive/connect?token=${token}`;
         return false;
       }
@@ -69,51 +70,37 @@ const FolderPage: React.FC = () => {
     }
   };
 
-  // Add this function inside the component (above uploadPhotos)
   const filterValidImages = (fileList: FileList): File[] => {
     const ALLOWED_MIME_TYPES = [
-      'image/jpeg',
-      'image/jpg',
-      'image/png',
-      'image/webp',
-      'image/heic',
-      'image/heif',
+      'image/jpeg', 'image/jpg', 'image/png',
+      'image/webp', 'image/heic', 'image/heif',
     ];
-
-    const MAX_FILE_SIZE_MB = 50;
-    const MAX_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+    const MAX_BYTES = 50 * 1024 * 1024;
+    const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
 
     const rejected: string[] = [];
     const valid: File[] = [];
 
     Array.from(fileList).forEach(file => {
-      // Check MIME type
       if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
         rejected.push(`${file.name} (not an image)`);
         return;
       }
-
-      // Check file size
       if (file.size > MAX_BYTES) {
-        rejected.push(`${file.name} (exceeds ${MAX_FILE_SIZE_MB}MB)`);
+        rejected.push(`${file.name} (exceeds 50MB)`);
         return;
       }
-
-      // Check file extension matches MIME (catches renamed files e.g. malware.exe → malware.jpg)
       const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-      const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
       if (!ALLOWED_EXTENSIONS.includes(ext)) {
         rejected.push(`${file.name} (suspicious extension)`);
         return;
       }
-
       valid.push(file);
     });
 
     if (rejected.length > 0) {
       alert(`Skipped ${rejected.length} file(s):\n\n${rejected.join('\n')}`);
     }
-
     return valid;
   };
 
@@ -121,7 +108,6 @@ const FolderPage: React.FC = () => {
     if (!files || files.length === 0) return;
 
     const fileArray = filterValidImages(files);
-
     if (fileArray.length === 0) {
       alert("No valid image files to upload.");
       setUploading(false);
@@ -138,9 +124,7 @@ const FolderPage: React.FC = () => {
     const CHUNK_SIZE = 3;
     const DELAY = 500;
     const total = fileArray.length;
-    const totalChunks = Math.ceil(total / CHUNK_SIZE);
 
-    // Check if there's a saved progress for this exact batch
     const batchKey = getBatchKey(fileArray);
     const savedChunk = parseInt(localStorage.getItem(batchKey) || "0", 10);
 
@@ -148,9 +132,7 @@ const FolderPage: React.FC = () => {
       const confirm = window.confirm(
         `It looks like you uploaded ${Math.min(savedChunk * CHUNK_SIZE, total)} / ${total} photos last time. Resume from where you left off?`
       );
-      if (!confirm) {
-        localStorage.removeItem(batchKey);
-      }
+      if (!confirm) localStorage.removeItem(batchKey);
     }
 
     const startChunkIndex = savedChunk > 0
@@ -166,7 +148,6 @@ const FolderPage: React.FC = () => {
       return;
     }
 
-    // Pre-compress the first chunk we'll actually send
     const firstChunk = fileArray.slice(startFileIndex, startFileIndex + CHUNK_SIZE);
     setUploadProgress(`Compressing ${Math.min(startFileIndex + CHUNK_SIZE, total)} / ${total}...`);
 
@@ -180,24 +161,19 @@ const FolderPage: React.FC = () => {
         const chunk = fileArray.slice(i, i + CHUNK_SIZE);
         const doneCount = Math.min(i + CHUNK_SIZE, total);
         const currentChunkIndex = Math.floor(i / CHUNK_SIZE);
-
         const compressedChunk = nextCompressed;
 
-        // Start compressing next chunk in background
         const nextChunk = fileArray.slice(i + CHUNK_SIZE, i + CHUNK_SIZE * 2);
         let nextCompressPromise: Promise<Blob[]> | null = null;
 
         if (nextChunk.length > 0) {
           nextCompressPromise = (async () => {
             const blobs: Blob[] = [];
-            for (const file of nextChunk) {
-              blobs.push(await compressImage(file));
-            }
+            for (const file of nextChunk) blobs.push(await compressImage(file));
             return blobs;
           })();
         }
 
-        // Build FormData
         const formData = new FormData();
         formData.append("folderId", id!);
         chunk.forEach(file => formData.append("files", file));
@@ -207,7 +183,6 @@ const FolderPage: React.FC = () => {
 
         setUploadProgress(`Uploading ${doneCount} / ${total}...`);
 
-        // Upload with retry
         let success = false;
         let retries = 0;
 
@@ -218,10 +193,11 @@ const FolderPage: React.FC = () => {
             });
 
             const result: string = response.data;
-
-            if (result.startsWith("FOLDER_LIMIT_EXCEEDED") ||
+            if (
+              result.startsWith("FOLDER_LIMIT_EXCEEDED") ||
               result.startsWith("EVENT_LIMIT_EXCEEDED") ||
-              result.startsWith("USER_STORAGE_EXCEEDED")) {
+              result.startsWith("USER_STORAGE_EXCEEDED")
+            ) {
               alert(result.split(":")[1].trim());
               return;
             }
@@ -238,7 +214,6 @@ const FolderPage: React.FC = () => {
           }
         }
 
-        // Save progress — next chunk index is current + 1
         localStorage.setItem(batchKey, String(currentChunkIndex + 1));
         setUploadPercent(Math.round((doneCount / total) * 100));
 
@@ -250,7 +225,6 @@ const FolderPage: React.FC = () => {
         await new Promise(res => setTimeout(res, DELAY));
       }
 
-      // All done — clear saved progress
       localStorage.removeItem(batchKey);
       setUploadPercent(100);
       await new Promise(res => setTimeout(res, 400));
@@ -262,7 +236,6 @@ const FolderPage: React.FC = () => {
 
     } catch (err) {
       console.error(err);
-      // Don't clear batchKey here — keep it so user can resume
       alert("Upload failed. Select the same files again to resume from where it stopped.");
     } finally {
       setUploading(false);
@@ -271,7 +244,6 @@ const FolderPage: React.FC = () => {
     }
   };
 
-  // Generates a key from filenames + count to identify this batch
   const getBatchKey = (files: File[]): string => {
     const names = files.map(f => f.name + f.size).join(",");
     let hash = 0;
@@ -283,7 +255,7 @@ const FolderPage: React.FC = () => {
   };
 
   const handleDownloadAll = () => {
-    const token = getAccessToken(); // ← was localStorage.getItem("token")
+    const token = getAccessToken();
     const url = `http://localhost:8080/api/folders/${id}/download-zip?token=${token}`;
     const link = document.createElement("a");
     link.href = url;
@@ -299,17 +271,10 @@ const FolderPage: React.FC = () => {
       {previewPhoto && (
         <div className="image-lightbox" onClick={() => setPreviewPhoto(null)}>
           <div className="lightbox-content" onClick={e => e.stopPropagation()}>
-            <button
-              className="lightbox-close"
-              onClick={() => setPreviewPhoto(null)}
-            >
-              ×
-            </button>
-
+            <button className="lightbox-close" onClick={() => setPreviewPhoto(null)}>×</button>
             {!previewLoaded && (
               <div style={{ color: "white", padding: "2rem" }}>Loading...</div>
             )}
-
             <img
               src={previewPhoto.compressedUrl}
               alt="Preview"
@@ -322,27 +287,16 @@ const FolderPage: React.FC = () => {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <Link
-            to="/dashboard"
-            style={{
-              background: 'var(--bg-input)',
-              width: '40px',
-              height: '40px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '50%',
-              color: 'var(--text-muted)',
-              textDecoration: 'none'
-            }}
+          <button
+            className="btn-secondary"
+            onClick={() => eventId ? navigate(`/event/${eventId}`) : navigate("/dashboard")}
           >
-            ←
-          </Link>
-
+            ← Back
+          </button>
           <div>
             <h2 style={{ margin: 0 }}>Studio Manager</h2>
             <div style={{ display: 'flex', gap: '10px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              <span>ID: {id}</span>
+              {/* <span>ID: {id}</span> */}
               <span>•</span>
               <span>{photos.length} Assets</span>
             </div>
@@ -351,25 +305,15 @@ const FolderPage: React.FC = () => {
 
         <div style={{ display: 'flex', gap: '10px' }}>
           {files && (
-            <button
-              className="btn-primary"
-              onClick={uploadPhotos}
-              disabled={uploading}
-            >
-              {uploading
-                ? uploadProgress || "Uploading..."
-                : `Confirm Upload (${files.length})`}
+            <button className="btn-primary" onClick={uploadPhotos} disabled={uploading}>
+              {uploading ? uploadProgress || "Uploading..." : `Confirm Upload (${files.length})`}
             </button>
           )}
-
           {photos.length > 0 && !files && (
             <button
               className="btn-secondary"
               onClick={handleDownloadAll}
-              style={{
-                color: 'var(--accent-primary)',
-                borderColor: 'var(--accent-primary)'
-              }}
+              style={{ color: 'var(--accent-primary)', borderColor: 'var(--accent-primary)' }}
             >
               ⬇ Download All
             </button>
@@ -385,7 +329,6 @@ const FolderPage: React.FC = () => {
           style={{ display: 'none' }}
           onChange={e => setFiles(e.target.files)}
         />
-
         <label
           htmlFor="file-upload"
           style={{
@@ -399,18 +342,12 @@ const FolderPage: React.FC = () => {
           }}
         >
           <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>☁️</div>
-
           <h3 style={{ margin: 0 }}>
             {files ? `${files.length} files ready` : "Upload Media Assets"}
           </h3>
-
           <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-            {files
-              ? uploadProgress || "Click confirm to save"
-              : "Click to browse images"}
+            {files ? uploadProgress || "Click confirm to save" : "Click to browse images"}
           </p>
-
-          {/* Progress bar — only visible while uploading */}
           {uploading && (
             <div style={{
               marginTop: '1.5rem',
@@ -429,13 +366,8 @@ const FolderPage: React.FC = () => {
               }} />
             </div>
           )}
-
           {uploading && (
-            <p style={{
-              marginTop: '0.5rem',
-              fontSize: '0.8rem',
-              color: 'var(--accent-primary)',
-            }}>
+            <p style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: 'var(--accent-primary)' }}>
               {uploadPercent}%
             </p>
           )}
@@ -444,30 +376,53 @@ const FolderPage: React.FC = () => {
 
       <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '2rem' }}>
         <h3 style={{ marginBottom: '1.5rem' }}>Gallery Assets</h3>
-
         <div className="grid-gallery">
           {photos.slice(0, visibleCount).map((p, index) => (
+            // <div key={p.id} className="asset-card">
+            //   <img
+            //     src={p.compressedUrl}
+            //     alt="Asset"
+            //     loading={index < 6 ? "eager" : "lazy"}
+            //     decoding="async"
+            //     style={{ animationDelay: `${index * 50}ms` }}
+            //     onClick={() => setPreviewPhoto(p)}
+            //   />
+            //   <div className="asset-overlay">
+            //     <button onClick={() => setPreviewPhoto(p)} className="overlay-action-btn">
+            //       View
+            //     </button>
+            //   </div>
+            // </div>
             <div key={p.id} className="asset-card">
               <img
                 src={p.compressedUrl}
                 alt="Asset"
                 loading={index < 6 ? "eager" : "lazy"}
                 decoding="async"
-                style={{ animationDelay: `${index * 50}ms` }}
+                style={{ animationDelay: `${index * 50}ms`, cursor: 'pointer' }}
                 onClick={() => setPreviewPhoto(p)}
               />
-
-              <div className="asset-overlay">
+              <div className="asset-actions">
                 <button
+                  className="asset-btn asset-btn-view"
                   onClick={() => setPreviewPhoto(p)}
-                  className="overlay-action-btn"
                 >
-                  View
+                  👁 View
+                </button>
+                <button
+                  className="asset-btn asset-btn-delete"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    if (!window.confirm("Delete this photo? This cannot be undone.")) return;
+                    await api.delete(`/api/photos/${p.id}`);
+                    setPhotos(prev => prev.filter(photo => photo.id !== p.id));
+                  }}
+                >
+                  🗑 Delete
                 </button>
               </div>
             </div>
           ))}
-
           {photos.length === 0 && (
             <div style={{
               gridColumn: '1/-1',

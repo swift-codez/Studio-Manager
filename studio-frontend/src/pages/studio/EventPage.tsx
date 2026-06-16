@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { useParams , Link } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 
 const EventPage: React.FC = () => {
   const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const clientId = (location.state as any)?.clientId;
+
   const [folders, setFolders] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [accessType, setAccessType] = useState("CLIENT");
@@ -27,7 +32,7 @@ const EventPage: React.FC = () => {
     try {
       const tokenRes = await api.post(`/api/access-tokens/generate/${id}/${accessType}`);
       const tokenValue = tokenRes.data.token;
-      
+
       const link = `${window.location.origin}/public/${tokenValue}`;
       setPublicLink(link);
 
@@ -56,16 +61,25 @@ const EventPage: React.FC = () => {
   return (
     <div className="fade-in">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <button
+            className="btn-secondary"
+            onClick={() => clientId ? navigate(`/client/${clientId}`) : navigate("/dashboard")}
+          >
+            ← Back
+          </button>
+          {/* <div style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '5px 15px', borderRadius: '20px', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.2)', fontSize: '0.8rem' }}>
+            ID: {id}
+          </div> */}
+        </div>
         <div>
           <h2 style={{ margin: 0 }}>Event Management</h2>
           <span style={{ color: 'var(--text-muted)' }}>Organize folders and share access</span>
-        </div>    
-        <div style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '5px 15px', borderRadius: '20px', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.2)', fontSize: '0.8rem' }}>
-          ID: {id}
         </div>
+
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '2rem' }}>
         <div>
           <div className="card">
             <h3 style={{ marginTop: 0 }}>New Folder</h3>
@@ -82,11 +96,30 @@ const EventPage: React.FC = () => {
           <h3 style={{ margin: '2rem 0 1rem 0' }}>Folders</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {folders.map(f => (
-              <div key={f.id} className="card" style={{ padding: '1rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderLeft: '4px solid var(--accent-primary)', marginBottom: 0 }}>
-                <a href={`/folder/${f.id}`} style={{ fontWeight: 600, fontSize: '1.1rem', color: 'var(--text-main)', textDecoration: 'none' }}>
+              <div
+                key={f.id}
+                className="card"
+                style={{ padding: '1rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderLeft: '4px solid var(--accent-primary)', marginBottom: 0 }}
+              >
+                <span
+                  style={{ fontWeight: 600, fontSize: '1.1rem', color: 'var(--text-main)', cursor: 'pointer', flex: 1 }}
+                  onClick={() => navigate(`/folder/${f.id}`, { state: { eventId: id } })}
+                >
                   📂 {f.name}
-                </a>
+                </span>
                 {f.name.endsWith("-selected") && <span className="badge-selected">✔ Selected</span>}
+                <button
+                  className="btn-secondary"
+                  style={{ marginLeft: '1rem', color: '#fca5a5', borderColor: 'rgba(239,68,68,0.3)', fontSize: '0.85rem', padding: '6px 14px' }}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    if (!window.confirm(`Delete folder "${f.name}" and all its photos? This cannot be undone.`)) return;
+                    await api.delete(`/api/folders/${f.id}`);
+                    setFolders(prev => prev.filter(folder => folder.id !== f.id));
+                  }}
+                >
+                  🗑 Delete
+                </button>
               </div>
             ))}
           </div>

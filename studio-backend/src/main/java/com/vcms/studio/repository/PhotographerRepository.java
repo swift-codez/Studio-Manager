@@ -23,6 +23,11 @@ public interface PhotographerRepository extends JpaRepository<Photographer, UUID
     @Query("UPDATE Photographer p SET p.totalStorageBytes = p.totalStorageBytes + :delta WHERE p.id = :id")
     void incrementStorage(@Param("id") UUID id, @Param("delta") long delta);
 
+    @Modifying
+    @Transactional
+    @Query("UPDATE Photographer p SET p.totalStorageBytes = GREATEST(0, p.totalStorageBytes - :delta) WHERE p.id = :id")
+    void decrementStorage(@Param("id") UUID id, @Param("delta") long delta);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Photographer p WHERE p.id = :id")
     Optional<Photographer> findByIdForUpdate(@Param("id") UUID id);

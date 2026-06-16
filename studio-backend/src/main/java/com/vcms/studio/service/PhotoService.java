@@ -37,6 +37,7 @@ public class PhotoService {
     private final AccessTokenRepository  tokenRepo;
     private final PhotographerRepository photographerRepo;
     private final EventRepository eventRepo;
+    private final PhotoSelectionRepository photoSelectionRepo;
 
     public PhotoService(
             PhotoRepository        photoRepo,
@@ -45,7 +46,8 @@ public class PhotoService {
             B2StorageService       b2Service,
             AccessTokenRepository  tokenRepo,
             EventRepository eventRepo,
-            PhotographerRepository photographerRepo
+            PhotographerRepository photographerRepo,
+            PhotoSelectionRepository photoSelectionRepo
     ) {
         this.photoRepo        = photoRepo;
         this.folderRepo       = folderRepo;
@@ -54,6 +56,7 @@ public class PhotoService {
         this.tokenRepo        = tokenRepo;
         this.eventRepo = eventRepo;
         this.photographerRepo = photographerRepo;
+        this.photoSelectionRepo = photoSelectionRepo;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -341,6 +344,36 @@ public class PhotoService {
     // ══════════════════════════════════════════════════════════════════════════
     //  READ QUERIES
     // ══════════════════════════════════════════════════════════════════════════
+    @Transactional
+    public void deletePhoto(UUID photoId) {
+        Photo photo = photoRepo.findById(photoId).orElseThrow();
+        Folder folder = photo.getFolder();
+        Photographer photographer = folder.getEvent().getClient().getPhotographer();
+
+        // Only delete physical files if no other photo row references them
+        long driveRefCount = photoRepo.countByOriginalUrl(photo.getOriginalUrl());
+        if (driveRefCount <= 1) {
+            try {
+                driveService.deleteFile(photo.getOriginalUrl());
+            } catch (Exception e) {
+                System.err.println("Drive delete failed: " + e.getMessage());
+            }
+        }
+
+        long b2RefCount = photoRepo.countByCompressedUrl(photo.getCompressedUrl());
+        if (b2RefCount <= 1) {
+            try {
+                b2Service.deleteFile(photo.getCompressedUrl());
+            } catch (Exception e) {
+                System.err.println("B2 delete failed: " + e.getMessage());
+            }
+            // Only decrement storage when the physical file is actually deleted
+            photographerRepo.decrementStorage(photographer.getId(), photo.getOriginalSize());
+        }
+
+        photoSelectionRepo.deleteByPhotoId(photo.getId());
+        photoRepo.delete(photo);
+    }
 
     public List<Photo> getPhotos(UUID folderId) {
         return photoRepo.findByFolderId(folderId);

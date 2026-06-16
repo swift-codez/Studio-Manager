@@ -2,12 +2,13 @@ package com.vcms.studio.controller;
 
 import com.vcms.studio.entity.Event;
 import com.vcms.studio.service.EventService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
 @RestController
 @RequestMapping("/api/events")
 public class EventController {
@@ -28,5 +29,11 @@ public class EventController {
     @GetMapping("/client/{clientId}")
     public List<Event> getByClient(@PathVariable UUID clientId) {
         return service.getEvents(clientId);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteEvent(@PathVariable UUID id) {
+        service.deleteEvent(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -5,6 +5,7 @@ import com.vcms.studio.service.FolderService;
 import com.vcms.studio.service.ZipService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,12 +16,14 @@ import java.util.UUID;
 @RequestMapping("/api/folders")
 public class FolderController {
 
-    @Autowired
-    private ZipService zipService;
+
+    private final ZipService zipService;
     private final FolderService service;
 
-    public FolderController(FolderService service) {
+    public FolderController(FolderService service,
+                            ZipService zipService) {
         this.service = service;
+        this.zipService = zipService;
     }
 
     @PostMapping
@@ -50,6 +53,12 @@ public class FolderController {
     ) {
 
         zipService.streamFolderAsZip(folderId, token, response);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteFolder(@PathVariable UUID id) {
+        service.deleteFolder(id);
+        return ResponseEntity.noContent().build();
     }
 
 }

@@ -28,4 +28,8 @@ public interface PhotoRepository extends JpaRepository<Photo, UUID> {
         WHERE p.folder.event.client.photographer.id = :photographerId
     """)
     long sumOriginalSizeByPhotographerId(@Param("photographerId") UUID photographerId);
+
+    long countByOriginalUrl(String originalUrl);
+
+    long countByCompressedUrl(String compressedUrl);
 }

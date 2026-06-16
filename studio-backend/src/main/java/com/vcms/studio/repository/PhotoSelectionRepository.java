@@ -29,4 +29,6 @@ public interface PhotoSelectionRepository
             UUID folderId
     );
 
+    void deleteByPhotoId(UUID photoId);
+
 }

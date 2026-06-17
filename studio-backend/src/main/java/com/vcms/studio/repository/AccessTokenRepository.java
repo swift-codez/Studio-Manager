@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface AccessTokenRepository extends JpaRepository<AccessToken, UUID> {
 
     Optional<AccessToken> findByToken(String token);
+
+    void deleteByEventId(UUID eventId);
 }

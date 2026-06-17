@@ -58,7 +58,7 @@ const PublicFolderPage: React.FC = () => {
   }, [previewPhoto]);
 
   const canSelect =
-    accessType === "CLIENT" && !folder?.name?.endsWith("-selected");
+    accessType === "CLIENT" && folder?.parentFolder === null;
 
   const saveSelection = async (photoId: number, status: string) => {
     try {

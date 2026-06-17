@@ -15,17 +15,20 @@ public class EventService {
     private final ClientRepository clientRepo;
     private final FolderRepository folderRepo;
     private final FolderService folderService;
+    private final AccessTokenRepository accessTokenRepo;
 
     public EventService(
             EventRepository eventRepo,
             ClientRepository clientRepo,
             FolderRepository folderRepo,
-            FolderService folderService
+            FolderService folderService,
+            AccessTokenRepository accessTokenRepo
     ) {
         this.eventRepo = eventRepo;
         this.clientRepo = clientRepo;
         this.folderRepo = folderRepo;
         this.folderService = folderService;
+        this.accessTokenRepo = accessTokenRepo;
     }
 
     public Event createEvent(UUID clientId, String name) {
@@ -49,6 +52,9 @@ public class EventService {
         for (Folder folder : folders) {
             folderService.deleteFolder(folder.getId());
         }
+
+        // Delete access tokens for this event
+        accessTokenRepo.deleteByEventId(eventId);
 
         // Delete the event DB row
         eventRepo.delete(event);

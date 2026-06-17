@@ -18,6 +18,7 @@ const FolderPage: React.FC = () => {
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
   const [uploadProgress, setUploadProgress] = useState<string>("");
+  const [deletingPhoto, setDeletingPhoto] = useState(false);
 
   const loadPhotos = async () => {
     try {
@@ -268,6 +269,35 @@ const FolderPage: React.FC = () => {
 
   return (
     <div className="fade-in">
+
+      {deletingPhoto && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.75)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 3000,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '1.5rem',
+        }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            border: '4px solid rgba(255,255,255,0.2)',
+            borderTop: '4px solid #ef4444',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite',
+          }} />
+          <p style={{ color: 'white', fontSize: '1.1rem', fontWeight: 600, margin: 0 }}>
+            Deleting photo...
+          </p>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
+
       {previewPhoto && (
         <div className="image-lightbox" onClick={() => setPreviewPhoto(null)}>
           <div className="lightbox-content" onClick={e => e.stopPropagation()}>
@@ -414,8 +444,13 @@ const FolderPage: React.FC = () => {
                   onClick={async (e) => {
                     e.stopPropagation();
                     if (!window.confirm("Delete this photo? This cannot be undone.")) return;
-                    await api.delete(`/api/photos/${p.id}`);
-                    setPhotos(prev => prev.filter(photo => photo.id !== p.id));
+                    setDeletingPhoto(true);
+                    try {
+                      await api.delete(`/api/photos/${p.id}`);
+                      setPhotos(prev => prev.filter(photo => photo.id !== p.id));
+                    } finally {
+                      setDeletingPhoto(false);
+                    }
                   }}
                 >
                   🗑 Delete

@@ -7,6 +7,7 @@ const ClientPage: React.FC = () => {
   const navigate = useNavigate();
   const [events, setEvents] = useState<any[]>([]);
   const [name, setName] = useState("");
+  const [deletingEvent, setDeletingEvent] = useState(false);
 
   const loadEvents = async () => {
     try {
@@ -32,6 +33,36 @@ const ClientPage: React.FC = () => {
 
   return (
     <div className="fade-in">
+      {deletingEvent && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.75)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 3000,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '1.5rem',
+        }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            border: '4px solid rgba(255,255,255,0.2)',
+            borderTop: '4px solid #ef4444',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite',
+          }} />
+          <p style={{ color: 'white', fontSize: '1.1rem', fontWeight: 600, margin: 0 }}>
+            Deleting event...
+          </p>
+          <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.85rem', margin: 0 }}>
+            Removing all folders and photos
+          </p>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h2 style={{ margin: 0 }}>Client Events</h2>
@@ -72,8 +103,13 @@ const ClientPage: React.FC = () => {
                   onClick={async (e) => {
                     e.stopPropagation();
                     if (!window.confirm(`Delete event "${ev.name}" and all its folders and photos? This cannot be undone.`)) return;
-                    await api.delete(`/api/events/${ev.id}`);
-                    setEvents(prev => prev.filter(event => event.id !== ev.id));
+                    setDeletingEvent(true);
+                    try {
+                      await api.delete(`/api/events/${ev.id}`);
+                      setEvents(prev => prev.filter(event => event.id !== ev.id));
+                    } finally {
+                      setDeletingEvent(false);
+                    }
                   }}
                 >
                   🗑 Delete

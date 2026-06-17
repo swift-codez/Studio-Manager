@@ -14,6 +14,7 @@ const EventPage: React.FC = () => {
   const [accessType, setAccessType] = useState("CLIENT");
   const [publicLink, setPublicLink] = useState("");
   const [qrImage, setQrImage] = useState("");
+  const [deletingFolder, setDeletingFolder] = useState(false);
 
   const loadFolders = async () => {
     try {
@@ -60,6 +61,38 @@ const EventPage: React.FC = () => {
 
   return (
     <div className="fade-in">
+
+      {deletingFolder && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.75)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 3000,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '1.5rem',
+        }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            border: '4px solid rgba(255,255,255,0.2)',
+            borderTop: '4px solid #ef4444',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite',
+          }} />
+          <p style={{ color: 'white', fontSize: '1.1rem', fontWeight: 600, margin: 0 }}>
+            Deleting folder...
+          </p>
+          <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.85rem', margin: 0 }}>
+            This may take a moment
+          </p>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <button
@@ -114,8 +147,13 @@ const EventPage: React.FC = () => {
                   onClick={async (e) => {
                     e.stopPropagation();
                     if (!window.confirm(`Delete folder "${f.name}" and all its photos? This cannot be undone.`)) return;
-                    await api.delete(`/api/folders/${f.id}`);
-                    setFolders(prev => prev.filter(folder => folder.id !== f.id));
+                    setDeletingFolder(true);
+                    try {
+                      await api.delete(`/api/folders/${f.id}`);
+                      setFolders(prev => prev.filter(folder => folder.id !== f.id));
+                    } finally {
+                      setDeletingFolder(false);
+                    }
                   }}
                 >
                   🗑 Delete

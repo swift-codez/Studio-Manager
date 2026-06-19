@@ -58,6 +58,20 @@ public class FolderService {
 
     @Transactional
     public void deleteFolder(UUID folderId) {
+        // Null out parentFolder on ALL direct children — both in the DB AND in the
+        // Hibernate first-level cache.  The old @Modifying JPQL UPDATE only wrote to
+        // the DB; any Folder entity already loaded in this session still held an
+        // in-memory reference to the parent.  When Hibernate 7 evicts the deleted
+        // parent from the session, those in-memory references become "transient",
+        // triggering TransientPropertyValueException on the next auto-flush.
+        List<Folder> childFolders = folderRepo.findByParentFolderId(folderId);
+        for (Folder child : childFolders) {
+            child.setParentFolder(null);  // update in-session object immediately
+        }
+        if (!childFolders.isEmpty()) {
+            folderRepo.saveAll(childFolders);  // persist null parentFolder to DB
+        }
+
         Folder folder = folderRepo.findById(folderId).orElseThrow();
         Photographer photographer = folder.getEvent().getClient().getPhotographer();
 

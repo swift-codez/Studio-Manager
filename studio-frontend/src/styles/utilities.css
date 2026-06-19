@@ -31,3 +31,105 @@
   align-items: center;
   gap: 4px;
 }
+
+/* ── Page Header ─────────────────────────────────────────────────────────── */
+
+/* Breadcrumb back link — sits above the title */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  text-decoration: none;
+  font-family: inherit;
+  line-height: 1;
+  margin-bottom: 0.85rem;
+}
+.btn-back:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  border-color: var(--text-muted);
+}
+
+/* Title row — title+subtitle on left, actions on right */
+.page-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+.page-title {
+  margin: 0 0 0.2rem 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.page-subtitle {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0;
+  line-height: 1.4;
+}
+.page-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .page-title { font-size: 1.3rem; }
+  .page-title-row { margin-bottom: 1.5rem; }
+  .page-actions { width: 100%; }
+  .page-actions > button { flex: 1; justify-content: center; }
+}
+
+/* ── Spinner (reused across pages) ──────────────────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.spinner {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #ef4444;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+/* ── Overlay (deleting / uploading) ─────────────────────────────────────── */
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+.overlay-text {
+  color: white;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+}
+.overlay-subtext {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.82rem;
+  margin: 0;
+}

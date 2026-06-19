@@ -25,10 +25,10 @@ public class ClientService {
     }
 
     // Photographer creates a MAIN client
-    public Client createClient(String name, String email) {
+    public Client createClient(String name, String username) {
 
         Photographer photographer =
-                photographerRepo.findByEmail(email)
+                photographerRepo.findByUsername(username)
                         .orElseThrow();
 
         Client client = new Client();
@@ -44,10 +44,10 @@ public class ClientService {
 
 
     // Return only MAIN clients for dashboard
-    public List<Client> getClients(String email) {
+    public List<Client> getClients(String username) {
 
         Photographer photographer =
-                photographerRepo.findByEmail(email)
+                photographerRepo.findByUsername(username)
                         .orElseThrow();
 
         return clientRepo.findByPhotographerIdAndClientType(

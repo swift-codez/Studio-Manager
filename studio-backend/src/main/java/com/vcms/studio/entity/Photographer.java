@@ -16,13 +16,23 @@ public class Photographer {
     @Column(updatable = false, nullable = false)
     private UUID id;
 
-    private String name;
-
     @Column(unique = true, nullable = false)
-    private String email;
+    private String username;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
+
+    @Column(name = "phone_number", unique = true, nullable = false)
+    private String phoneNumber;
+
+    @Column(name = "phone_verified", nullable = false)
+    private boolean phoneVerified = false;
+
+    // Optional — kept for contact/invoicing only, not used for auth
+    private String email;
+
+    // Optional — set later via profile
+    private String name;
 
     @Column(name = "total_storage_bytes", nullable = false, columnDefinition = "bigint default 0")
     private Long totalStorageBytes = 0L;
@@ -35,14 +45,23 @@ public class Photographer {
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+
+    public String getPasswordHash() { return passwordHash; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+
+    public String getPhoneNumber() { return phoneNumber; }
+    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+
+    public boolean isPhoneVerified() { return phoneVerified; }
+    public void setPhoneVerified(boolean phoneVerified) { this.phoneVerified = phoneVerified; }
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
 
-    public String getPasswordHash() { return passwordHash; }
-    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 
     public Long getTotalStorageBytes() { return totalStorageBytes; }
     public void setTotalStorageBytes(Long totalStorageBytes) { this.totalStorageBytes = totalStorageBytes; }

@@ -9,6 +9,9 @@ import java.util.UUID;
 public interface GoogleDriveAccountRepository
         extends JpaRepository<GoogleDriveAccount, UUID> {
 
+    Optional<GoogleDriveAccount> findByPhotographerId(UUID photographerId);
+
+    // Kept for any legacy callers — prefer findByPhotographerId
     Optional<GoogleDriveAccount> findByPhotographerEmail(String email);
 
 }

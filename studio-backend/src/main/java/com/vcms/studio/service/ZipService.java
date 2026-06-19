@@ -34,11 +34,11 @@ public class ZipService {
 
         try {
 
-            // ✅ GET USER EMAIL FROM TOKEN
-            String email = jwtService.extractUsername(token);
+            // GET PHOTOGRAPHER ID FROM TOKEN
+            java.util.UUID photographerId = java.util.UUID.fromString(jwtService.extractActorId(token));
 
-            // ✅ GET DRIVE USING EMAIL (NOT SECURITY CONTEXT)
-            Drive drive = googleDriveService.getDriveByEmail(email);
+            // GET DRIVE USING PHOTOGRAPHER ID
+            Drive drive = googleDriveService.getDriveByPhotographerId(photographerId);
 
             List<Photo> photos =
                     photoRepo.findByFolderId(folderId);

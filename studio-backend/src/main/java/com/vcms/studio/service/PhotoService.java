@@ -7,6 +7,9 @@ import com.vcms.studio.exception.LimitExceededException;
 import com.vcms.studio.exception.StorageExceededException;
 import com.vcms.studio.repository.*;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -234,16 +237,22 @@ public class PhotoService {
     protected String reserveAndSetupDriveFolder(UUID folderId, MultipartFile[] files) {
 
         // PESSIMISTIC LOCK — blocks other transactions until this one commits.
-        // Requires FolderRepository to declare:
-        //   @Lock(LockModeType.PESSIMISTIC_WRITE)
-        //   @Query("SELECT f FROM Folder f WHERE f.id = :id")
-        //   Optional<Folder> findByIdForUpdate(@Param("id") UUID id);
         Folder       folder       = folderRepo.findByIdForUpdate(folderId).orElseThrow();
-        Event event = eventRepo.findByIdForUpdate(folder.getEvent().getId()).orElseThrow();
+        Event        event        = eventRepo.findByIdForUpdate(folder.getEvent().getId()).orElseThrow();
         Client       client       = event.getClient();
         Photographer photographer = photographerRepo
                 .findByIdForUpdate(client.getPhotographer().getId())
                 .orElseThrow();
+
+        // ── Ownership check — prevent IDOR ────────────────────────────────────
+        //    Verify the authenticated photographer actually owns this folder.
+        //    Without this, any authenticated photographer could upload to any
+        //    folder by submitting a foreign folderId.
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String currentUsername = auth.getName();
+        if (!photographer.getUsername().equals(currentUsername)) {
+            throw new AccessDeniedException("You do not have access to this folder.");
+        }
 
         int incoming = files.length;
 

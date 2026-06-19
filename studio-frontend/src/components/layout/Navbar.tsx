@@ -40,18 +40,10 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
       {!isPublic && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <button className="btn-secondary" onClick={handleLogout} style={{ padding: '0.6rem 1rem', fontSize: '0.85rem' }}>
-            <span className="desktop-only">Log Out</span>
-            <span className="mobile-only" style={{ display: 'none' }}>Logout</span>
+            Log Out
           </button>
         </div>
       )}
-
-      <style>{`
-        @media (max-width: 640px) {
-          .desktop-only { display: none; }
-          .mobile-only { display: inline; }
-        }
-      `}</style>
     </nav>
   );
 };

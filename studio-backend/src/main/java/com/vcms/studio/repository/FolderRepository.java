@@ -14,7 +14,9 @@ public interface FolderRepository extends JpaRepository<Folder, UUID> {
 
     List<Folder> findByEventId(UUID eventId);
 
-    Folder findByParentFolder_Id(UUID parentFolderId);
+    // Returns ALL child folders whose parentFolder.id = the given id
+    // (was incorrectly typed as Folder — would throw if a parent has multiple children)
+    List<Folder> findByParentFolderId(UUID parentFolderId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT f FROM Folder f WHERE f.id = :id")

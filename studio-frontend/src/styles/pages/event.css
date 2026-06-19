@@ -1,1 +1,134 @@
-/* Event page styles */
+/* ── Event Page ──────────────────────────────────────────────────────────── */
+
+/* Folder row cards */
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-primary);
+  border-radius: var(--radius-lg);
+  margin-bottom: 0.75rem;
+  transition: var(--transition);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.folder-row:hover {
+  border-color: var(--accent-primary);
+  background: rgba(59, 130, 246, 0.04);
+  transform: translateX(4px);
+}
+
+.folder-row-icon {
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.folder-row-name {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-main);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-row-arrow {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.folder-row:hover .folder-row-arrow {
+  transform: translateX(3px);
+  color: var(--accent-primary);
+}
+
+.folder-row-delete {
+  background: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: inherit;
+  flex-shrink: 0;
+}
+
+.folder-row-delete:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.folder-empty {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--text-muted);
+  background: var(--bg-input);
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--border-subtle);
+}
+
+.folder-empty-icon {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+/* Share access card */
+.share-card {
+  background: var(--bg-card);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  box-shadow: 0 0 24px rgba(59, 130, 246, 0.08);
+}
+
+.share-card-title {
+  margin: 0 0 0.4rem 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.link-display {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 1.25rem;
+}
+
+.link-display input {
+  flex: 1;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.07);
+  border-color: rgba(59, 130, 246, 0.2);
+  font-size: 0.82rem;
+}
+
+/* QR Code wrapper */
+.qr-wrapper {
+  text-align: center;
+  margin-top: 1.25rem;
+}
+
+.qr-inner {
+  background: white;
+  padding: 10px;
+  border-radius: 10px;
+  display: inline-block;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 640px) {
+  .folder-row { padding: 0.85rem 1rem; }
+  .folder-row-name { font-size: 0.95rem; }
+}

@@ -108,7 +108,7 @@ public class B2StorageService implements StorageService {
     }
 
     @Override
-    public boolean isDriveConnected(String email) {
+    public boolean isDriveConnected(java.util.UUID photographerId) {
         throw new UnsupportedOperationException("Use GoogleDriveService for drive status");
     }
 

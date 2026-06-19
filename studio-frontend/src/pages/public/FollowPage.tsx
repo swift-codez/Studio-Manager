@@ -50,7 +50,14 @@ const FollowPage: React.FC = () => {
 
   return (
     <div className="auth-wrapper">
-      <div className="login-card" style={{ maxWidth: '600px', minHeight: 'auto', padding: '3rem', flexDirection: 'column', textAlign: 'center' }}>
+      <div className="login-card" style={{ maxWidth: '600px', minHeight: 'auto', padding: '3rem', flexDirection: 'column', textAlign: 'center', position: 'relative' }}>
+        <button
+          className="btn-back"
+          onClick={() => navigate(`/public/${token}`)}
+          style={{ position: 'absolute', top: '1.25rem', left: '1.25rem', marginBottom: 0 }}
+        >
+          ← Back
+        </button>
         <div style={{ marginBottom: '2rem' }}>
           <div style={{
             width: '80px',

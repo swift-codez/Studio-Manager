@@ -4,7 +4,7 @@ import api, { setAccessToken } from "../../services/api";
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -15,21 +15,21 @@ const LoginPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const res = await api.post("/api/auth/login", { email, password });
+      const res = await api.post("/api/auth/photographer/login", { username, password });
 
-      setAccessToken(res.data.accessToken);           // token in memory
+      setAccessToken(res.data.accessToken);
       localStorage.setItem("photographerId", res.data.photographerId);
-      navigate("/dashboard");                          // SPA navigation — no page reload
+      navigate("/dashboard");
 
     } catch (err: any) {
       console.error("Login error:", err);
 
       if (err.response?.status === 429) {
-        setError(err.response.data?.message || "Too many attempts. Please wait and try again.");
+        setError(err.response.data?.error || "Too many attempts. Please wait and try again.");
       } else if (err.response?.status === 401) {
-        setError("Invalid email or password");
-      } else if (err.response?.data?.message) {
-        setError(err.response.data.message);
+        setError("Invalid username or password.");
+      } else if (err.response?.data?.error) {
+        setError(err.response.data.error);
       } else {
         setError("Something went wrong. Please try again.");
       }
@@ -79,14 +79,14 @@ const LoginPage: React.FC = () => {
 
           <form onSubmit={handleLogin} style={{ marginTop: '2rem' }}>
             <div style={{ marginBottom: '1rem' }}>
-              <label className="label-text">Email Address</label>
+              <label className="label-text">Username</label>
               <input
-                type="email"
-                placeholder="name@studio.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
+                type="text"
+                placeholder="your_username"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
                 disabled={loading}
-                autoComplete="email"
+                autoComplete="username"
               />
             </div>
 

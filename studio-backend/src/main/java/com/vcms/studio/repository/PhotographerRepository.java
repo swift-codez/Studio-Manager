@@ -16,6 +16,11 @@ import java.util.UUID;
 
 public interface PhotographerRepository extends JpaRepository<Photographer, UUID> {
 
+    Optional<Photographer> findByUsername(String username);
+
+    Optional<Photographer> findByPhoneNumber(String phoneNumber);
+
+    // Kept for contact/invoicing lookups — no longer used for auth
     Optional<Photographer> findByEmail(String email);
 
     @Modifying

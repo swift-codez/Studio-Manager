@@ -21,7 +21,7 @@ public interface StorageService {
 
     void saveDriveAccount(GoogleDriveAccount account);
 
-    boolean isDriveConnected(String email);
+    boolean isDriveConnected(java.util.UUID photographerId);
 
     String uploadProfilePicture(MultipartFile file, UUID photographerId);
 

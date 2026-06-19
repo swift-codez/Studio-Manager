@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 
 const PublicFolderPage: React.FC = () => {
   const { folderId, token } = useParams();
+  const navigate = useNavigate();
 
   const [photos, setPhotos] = useState<any[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -17,56 +18,48 @@ const PublicFolderPage: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const folderRes = await api.get(`/api/folders/${folderId}`);
+        const [folderRes, accessRes, photosRes, selRes] = await Promise.all([
+          api.get(`/api/folders/${folderId}`),
+          api.get(`/api/public/${token}`),
+          api.get(`/api/public/folder/${token}/${folderId}`),
+          api.get(`/api/selections/folder/${folderId}/${token}`),
+        ]);
+
         setFolder(folderRes.data);
-
-        const accessRes = await api.get(`/api/public/${token}`);
         setAccessType(accessRes.data.accessType);
-
-        const photosRes = await api.get(`/api/public/folder/${token}/${folderId}`);
         setPhotos(photosRes.data);
 
-        const selRes = await api.get(`/api/selections/folder/${folderId}/${token}`);
-
         const map: Record<number, string> = {};
-        selRes.data.forEach((s: any) => {
-          map[s.photo.id] = s.status;
-        });
+        selRes.data.forEach((s: any) => { map[s.photo.id] = s.status; });
         setSelections(map);
       } catch (err) {
         console.error(err);
       }
     };
-
     fetchData();
   }, [folderId, token]);
 
   useEffect(() => {
     const handleScroll = () => {
-      const nearBottom =
-        window.innerHeight + window.scrollY >= document.body.offsetHeight - 500;
-      if (nearBottom) {
-        setVisibleCount((prev) => prev + 12);
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500) {
+        setVisibleCount(prev => prev + 12);
       }
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    setPreviewLoaded(false);
-  }, [previewPhoto]);
+  useEffect(() => { setPreviewLoaded(false); }, [previewPhoto]);
 
-  const canSelect =
-    accessType === "CLIENT" && folder?.parentFolder === null;
+  const canSelect = accessType === "CLIENT" && folder?.parentFolder === null;
+
+  const selectedCount = Object.values(selections).filter(s => s === "SELECTED").length;
 
   const saveSelection = async (photoId: number, status: string) => {
     try {
-      await api.post("/api/selections", null, {
-        params: { photoId, token, status },
-      });
-      setSelections((prev) => ({ ...prev, [photoId]: status }));
-    } catch (err) {
+      await api.post("/api/selections", null, { params: { photoId, token, status } });
+      setSelections(prev => ({ ...prev, [photoId]: status }));
+    } catch {
       alert("Action failed");
     }
   };
@@ -74,26 +67,22 @@ const PublicFolderPage: React.FC = () => {
   const finalizeSelection = async () => {
     try {
       await api.post(`/api/selections/finalize/${folderId}/${token}`);
-      alert("Selection finalized!");
+      alert("Selection saved!");
       setSelectionMode(false);
-    } catch (err) {
+    } catch {
       alert("Finalize failed");
     }
   };
 
   return (
     <div className="fade-in">
+
+      {/* Lightbox */}
       {previewPhoto && (
         <div className="image-lightbox" onClick={() => setPreviewPhoto(null)}>
-          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <button className="lightbox-close" onClick={() => setPreviewPhoto(null)}>
-              ×
-            </button>
-
-            {!previewLoaded && (
-              <div style={{ color: "white", padding: "2rem" }}>Loading...</div>
-            )}
-
+          <div className="lightbox-content" onClick={e => e.stopPropagation()}>
+            <button className="lightbox-close" onClick={() => setPreviewPhoto(null)}>×</button>
+            {!previewLoaded && <div style={{ color: "white", padding: "2rem" }}>Loading…</div>}
             <img
               src={previewPhoto.compressedUrl}
               alt="Preview"
@@ -104,114 +93,98 @@ const PublicFolderPage: React.FC = () => {
         </div>
       )}
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "2rem",
-        }}
-      >
+      {/* Back */}
+      <button className="btn-back" onClick={() => navigate(`/public/${token}/gallery`)}>
+        ← Back to Gallery
+      </button>
+
+      {/* Header */}
+      <div className="page-title-row">
         <div>
-          <h2 style={{ margin: 0 }}>Gallery</h2>
-          <span style={{ color: "var(--text-muted)" }}>{photos.length} Photos</span>
+          <h2 className="page-title">{folder?.name ?? "Gallery"}</h2>
+          <p className="page-subtitle">{photos.length} photo{photos.length !== 1 ? 's' : ''}</p>
         </div>
 
         {canSelect && (
-          <div style={{ display: "flex", gap: "10px" }}>
-            {!selectionMode ? (
-              <button className="btn-secondary" onClick={() => setSelectionMode(true)}>
-                {Object.values(selections).includes("SELECTED")
-                  ? "Refine Selection"
-                  : "Start Selection"}
+          <div className="page-actions">
+            {selectionMode ? (
+              <button className="btn-primary" onClick={finalizeSelection}>
+                ✓ Save Selection ({selectedCount})
               </button>
             ) : (
-              <button className="btn-primary" onClick={finalizeSelection}>
-                Finish & Save
+              <button className="btn-secondary" onClick={() => setSelectionMode(true)}>
+                {selectedCount > 0 ? `Refine Selection (${selectedCount})` : "Start Selection"}
+              </button>
+            )}
+            {selectionMode && (
+              <button className="btn-secondary" onClick={() => setSelectionMode(false)}>
+                Cancel
               </button>
             )}
           </div>
         )}
       </div>
 
+      {/* Gallery */}
       <div className="grid-gallery">
-        {photos.slice(0, visibleCount).map((p) => {
+        {photos.slice(0, visibleCount).map(p => {
           const isSelected = selections[p.id] === "SELECTED";
-          const isSkipped = selections[p.id] === "SKIPPED";
+          const isSkipped  = selections[p.id] === "SKIPPED";
 
           return (
             <div
               key={p.id}
               className="photo-item"
               style={{
-                border: isSelected
-                  ? "2px solid #10b981"
-                  : "1px solid var(--border-subtle)",
-                opacity: isSkipped ? 0.5 : 1,
+                border: isSelected ? "2px solid #10b981" : "1px solid var(--border-subtle)",
+                opacity: isSkipped ? 0.45 : 1,
               }}
             >
-              <div
-                style={{ position: "relative", width: "100%", cursor: "zoom-in" }}
-                onClick={() => setPreviewPhoto(p)}
-              >
-                <img src={p.compressedUrl} alt="Asset" />
-              </div>
-
-              <div
-                style={{
-                  padding: "16px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                }}
-              >
-                {selectionMode ? (
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    <button
-                      onClick={() => saveSelection(p.id, "SELECTED")}
-                      style={{
-                        flex: 1,
-                        padding: "10px",
-                        background: isSelected ? "#10b981" : "var(--bg-input)",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "8px",
-                        cursor: "pointer",
-                        fontWeight: "600",
-                        fontSize: "0.8rem",
-                      }}
-                    >
-                      {isSelected ? "✓ Selected" : "Select"}
-                    </button>
-
-                    <button
-                      onClick={() => saveSelection(p.id, "SKIPPED")}
-                      style={{
-                        flex: 1,
-                        padding: "10px",
-                        background: isSkipped ? "#4b5563" : "var(--bg-input)",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "8px",
-                        cursor: "pointer",
-                        fontWeight: "600",
-                        fontSize: "0.8rem",
-                      }}
-                    >
-                      Skip
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ textAlign: "center" }}>
-                    {isSelected && (
-                      <div className="badge-selected">✔ Selection Confirmed</div>
-                    )}
+              <div style={{ position: "relative", width: "100%", cursor: "zoom-in" }} onClick={() => setPreviewPhoto(p)}>
+                <img src={p.compressedUrl} alt="Photo" />
+                {isSelected && (
+                  <div style={{
+                    position: 'absolute', top: '8px', right: '8px',
+                    background: '#10b981', borderRadius: '50%',
+                    width: '28px', height: '28px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '14px', color: 'white', fontWeight: 700,
+                    boxShadow: '0 2px 8px rgba(16,185,129,0.5)',
+                  }}>
+                    ✓
                   </div>
                 )}
               </div>
+
+              {selectionMode && (
+                <div style={{ padding: "10px", display: "flex", gap: "8px" }}>
+                  <button
+                    className={`selection-btn selection-btn-select ${isSelected ? 'active' : ''}`}
+                    onClick={() => saveSelection(p.id, "SELECTED")}
+                  >
+                    {isSelected ? "✓ Selected" : "Select"}
+                  </button>
+                  <button
+                    className={`selection-btn selection-btn-skip ${isSkipped ? 'active' : ''}`}
+                    onClick={() => saveSelection(p.id, "SKIPPED")}
+                  >
+                    Skip
+                  </button>
+                </div>
+              )}
+
+              {!selectionMode && isSelected && (
+                <div style={{ padding: "8px 10px", textAlign: "center" }}>
+                  <span className="badge-selected">✔ Selected</span>
+                </div>
+              )}
             </div>
           );
         })}
+
+        {photos.length === 0 && (
+          <div className="gallery-empty">No photos in this folder yet.</div>
+        )}
       </div>
     </div>
   );

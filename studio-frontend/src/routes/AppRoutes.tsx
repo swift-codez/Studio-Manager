@@ -14,6 +14,7 @@ import PublicFolderPage from '../pages/public/PublicFolderPage';
 
 import ClientRegisterPage from '../pages/public/ClientRegisterPage';
 import FollowPage from '../pages/public/FollowPage';
+import GuestOtpPage from '../pages/public/GuestOtpPage';
 
 import QuotationsPage from '../pages/studio/QuotationsPage';
 import InvoicesPage from '../pages/studio/InvoicesPage';
@@ -23,13 +24,24 @@ import OrdersPage from '../pages/studio/OrdersPage';
 import ProfilePage from '../pages/studio/ProfilePage';
 
 import MainLayout from '../components/layout/MainLayout';
-import { getAccessToken } from '../services/api'; // ← use memory token
+import { getAccessToken, getGuestAccessToken } from '../services/api';
 
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  // Check in-memory token instead of localStorage
+// Guard for studio (photographer) routes
+const PhotographerRoute = ({ children }: { children: React.ReactNode }) => {
   const token = getAccessToken();
   if (!token) return <Navigate to="/login" replace />;
   return <MainLayout>{children}</MainLayout>;
+};
+
+// Guard for gallery (guest) routes — redirects to OTP page if no guest token
+const GuestRoute = ({ children, eventId }: { children: React.ReactNode; eventId?: string }) => {
+  const token = getGuestAccessToken();
+  if (!token) {
+    return eventId
+      ? <Navigate to={`/guest/${eventId}`} replace />
+      : <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
 };
 
 const PublicLayout = ({ children }: { children: React.ReactNode }) => {
@@ -41,29 +53,34 @@ const AppRoutes: React.FC = () => {
     <Router>
       <Routes>
 
-        {/* AUTH */}
+        {/* AUTH — Photographer */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
 
-        {/* DASHBOARD */}
-        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-        <Route path="/client/:id" element={<ProtectedRoute><ClientPage /></ProtectedRoute>} />
-        <Route path="/event/:id" element={<ProtectedRoute><EventPage /></ProtectedRoute>} />
-        <Route path="/folder/:id" element={<ProtectedRoute><FolderPage /></ProtectedRoute>} />
+        {/* AUTH — Gallery Guest OTP */}
+        <Route path="/guest/:eventId" element={<GuestOtpPage />} />
 
-        {/* STUDIO MANAGEMENT */}
-        <Route path="/studio/quotations" element={<ProtectedRoute><QuotationsPage /></ProtectedRoute>} />
-        <Route path="/studio/bills" element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>} />
-        <Route path="/studio/expenses" element={<ProtectedRoute><ExpensesPage /></ProtectedRoute>} />
-        <Route path="/studio/revenue" element={<ProtectedRoute><RevenuePage /></ProtectedRoute>} />
-        <Route path="/studio/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
-        <Route path="/profile/:id" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        {/* STUDIO — Photographer protected */}
+        <Route path="/dashboard" element={<PhotographerRoute><DashboardPage /></PhotographerRoute>} />
+        <Route path="/client/:id" element={<PhotographerRoute><ClientPage /></PhotographerRoute>} />
+        <Route path="/event/:id" element={<PhotographerRoute><EventPage /></PhotographerRoute>} />
+        <Route path="/folder/:id" element={<PhotographerRoute><FolderPage /></PhotographerRoute>} />
 
-        {/* CLIENT PUBLIC FLOW */}
+        <Route path="/studio/quotations" element={<PhotographerRoute><QuotationsPage /></PhotographerRoute>} />
+        <Route path="/studio/bills" element={<PhotographerRoute><InvoicesPage /></PhotographerRoute>} />
+        <Route path="/studio/expenses" element={<PhotographerRoute><ExpensesPage /></PhotographerRoute>} />
+        <Route path="/studio/revenue" element={<PhotographerRoute><RevenuePage /></PhotographerRoute>} />
+        <Route path="/studio/orders" element={<PhotographerRoute><OrdersPage /></PhotographerRoute>} />
+        <Route path="/profile/:id" element={<PhotographerRoute><ProfilePage /></PhotographerRoute>} />
+
+        {/* PUBLIC — Legacy access-token flow (unchanged) */}
         <Route path="/public/:token" element={<PublicLayout><ClientRegisterPage /></PublicLayout>} />
         <Route path="/public/:token/follow" element={<PublicLayout><FollowPage /></PublicLayout>} />
         <Route path="/public/:token/gallery" element={<PublicLayout><PublicEventPage /></PublicLayout>} />
         <Route path="/public/:token/folder/:folderId" element={<PublicLayout><PublicFolderPage /></PublicLayout>} />
+
+        {/* GALLERY — Guest OTP-protected */}
+        <Route path="/public/gallery/:eventId" element={<PublicLayout><PublicEventPage /></PublicLayout>} />
 
         {/* REDIRECTS */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />

@@ -15,16 +15,17 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.UUID;
 
 @Component
 public class JWTFilter extends OncePerRequestFilter {
 
-    private final JWTService jwtService;
-    private final CustomUserDetailsService userDetailsService;
+    private final JWTService                jwtService;
+    private final CustomUserDetailsService  userDetailsService;
 
     public JWTFilter(JWTService jwtService,
                      CustomUserDetailsService userDetailsService) {
-        this.jwtService = jwtService;
+        this.jwtService        = jwtService;
         this.userDetailsService = userDetailsService;
     }
 
@@ -41,27 +42,41 @@ public class JWTFilter extends OncePerRequestFilter {
             return;
         }
 
-        String token = authHeader.substring(7);
-        String username = null;
+        String token  = authHeader.substring(7);
+        String role   = null;
+        String actorId = null;
 
         try {
-            username = jwtService.extractUsername(token);
+            role    = jwtService.extractRole(token);
+            actorId = jwtService.extractActorId(token);
         } catch (ExpiredJwtException e) {
-            // Clean 401 so the frontend interceptor triggers a refresh
             sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "Token expired");
             return;
         } catch (Exception e) {
-            // Malformed token / bad signature
             sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "Invalid token");
             return;
         }
 
-        if (username != null &&
-                SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (actorId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+            UserDetails userDetails;
 
-            if (jwtService.validateToken(token, userDetails)) {
+            try {
+                if ("PHOTOGRAPHER".equals(role)) {
+                    userDetails = userDetailsService.loadPhotographerById(UUID.fromString(actorId));
+                } else if ("GUEST".equals(role)) {
+                    userDetails = userDetailsService.loadGuestById(UUID.fromString(actorId));
+                } else {
+                    // Unknown role (e.g. signup token accidentally used on a protected endpoint)
+                    sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "Invalid token role");
+                    return;
+                }
+            } catch (Exception e) {
+                sendError(response, HttpServletResponse.SC_UNAUTHORIZED, "Actor not found");
+                return;
+            }
+
+            if (!jwtService.isTokenExpired(token)) {
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails, null, userDetails.getAuthorities());
@@ -83,13 +98,13 @@ public class JWTFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getServletPath();
+        // Always skip CORS preflights
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
 
-        return path.startsWith("/api/auth/")       // ← fixed: was "/api/auth/**"
+        String path = request.getServletPath();
+        return path.startsWith("/api/auth/")
                 || path.startsWith("/api/public")
                 || path.startsWith("/public")
-                || path.startsWith("/api/folders")
-                || path.startsWith("/api/selections")
                 || path.startsWith("/api/drive/connect")
                 || path.startsWith("/api/drive/status")
                 || path.startsWith("/api/drive/callback");

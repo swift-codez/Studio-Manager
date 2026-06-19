@@ -91,8 +91,9 @@ public class PhotoSelectionService {
                         .orElseThrow();
 
         // 1️⃣ Check if selected folder already exists
-        Folder selectedFolder =
-                folderRepo.findByParentFolder_Id(originalFolder.getId());
+        // findByParentFolderId returns List; there should be at most one "-selected" child
+        List<Folder> existingChildren = folderRepo.findByParentFolderId(originalFolder.getId());
+        Folder selectedFolder = existingChildren.isEmpty() ? null : existingChildren.get(0);
 
         // 2️⃣ If not exists → create once
         if (selectedFolder == null) {

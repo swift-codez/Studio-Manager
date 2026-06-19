@@ -26,6 +26,11 @@ public class EventController {
         return service.createEvent(clientId, name);
     }
 
+    @GetMapping("/{id}")
+    public Event getById(@PathVariable UUID id) {
+        return service.getEventById(id);
+    }
+
     @GetMapping("/client/{clientId}")
     public List<Event> getByClient(@PathVariable UUID clientId) {
         return service.getEvents(clientId);

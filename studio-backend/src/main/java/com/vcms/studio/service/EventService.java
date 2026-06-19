@@ -39,6 +39,10 @@ public class EventService {
         return eventRepo.save(event);
     }
 
+    public Event getEventById(UUID eventId) {
+        return eventRepo.findById(eventId).orElseThrow();
+    }
+
     public List<Event> getEvents(UUID clientId) {
         return eventRepo.findByClientId(clientId);
     }
@@ -47,8 +51,21 @@ public class EventService {
     public void deleteEvent(UUID eventId) {
         Event event = eventRepo.findById(eventId).orElseThrow();
 
-        // Delete all folders inside (each folder deletes its photos)
+        // Clear all parentFolder references in-memory BEFORE any deletion.
+        // folderRepo.findByEventId loads all Folder entities into the Hibernate session.
+        // If any folder B has parentFolder = A, and we delete A first, Hibernate 7
+        // evicts A from the session immediately — leaving B.parentFolder pointing to a
+        // "transient" entity, which triggers TransientPropertyValueException on the next
+        // auto-flush.  Nulling them out here updates both the in-memory objects AND
+        // (after saveAll's implicit merge) the DB rows, so every subsequent auto-flush
+        // sees parentFolder = null everywhere.
         List<Folder> folders = folderRepo.findByEventId(eventId);
+        boolean anyParent = folders.stream().anyMatch(f -> f.getParentFolder() != null);
+        if (anyParent) {
+            folders.forEach(f -> f.setParentFolder(null));
+            folderRepo.saveAll(folders);
+        }
+
         for (Folder folder : folders) {
             folderService.deleteFolder(folder.getId());
         }

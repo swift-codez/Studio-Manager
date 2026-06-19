@@ -1,1 +1,106 @@
-/* Folder page styles */
+/* ── Public Folder / Gallery page ────────────────────────────────────────── */
+
+/* Selection mode badge */
+.access-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--accent-primary);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+/* Public event — folder list cards */
+.public-folder-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.2rem 1.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-primary);
+  border-radius: var(--radius-lg);
+  margin-bottom: 0.75rem;
+  text-decoration: none;
+  color: var(--text-main);
+  transition: var(--transition);
+}
+
+.public-folder-card:hover {
+  border-color: var(--accent-primary);
+  background: rgba(59, 130, 246, 0.04);
+  transform: translateX(4px);
+}
+
+.public-folder-card-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.public-folder-card-name {
+  flex: 1;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.public-folder-card-arrow {
+  color: var(--accent-primary);
+  font-size: 0.9rem;
+  transition: transform 0.2s ease;
+}
+
+.public-folder-card:hover .public-folder-card-arrow {
+  transform: translateX(4px);
+}
+
+/* Photo selection buttons */
+.selection-btn {
+  flex: 1;
+  padding: 9px 0;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.8rem;
+  font-family: inherit;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.selection-btn:active { transform: scale(0.96); }
+
+.selection-btn-select {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.selection-btn-select.active {
+  background: #10b981;
+  color: white;
+  border-color: #10b981;
+}
+.selection-btn-select:hover { background: rgba(16, 185, 129, 0.3); }
+
+.selection-btn-skip {
+  background: rgba(107, 114, 128, 0.15);
+  color: #9ca3af;
+  border: 1px solid rgba(107, 114, 128, 0.2);
+}
+.selection-btn-skip.active {
+  background: #4b5563;
+  color: white;
+  border-color: #4b5563;
+}
+.selection-btn-skip:hover { background: rgba(107, 114, 128, 0.28); }
+
+/* Gallery empty state */
+.gallery-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 5rem 2rem;
+  color: var(--text-muted);
+  font-style: italic;
+}

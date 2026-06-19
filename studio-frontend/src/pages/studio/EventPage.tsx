@@ -7,7 +7,11 @@ const EventPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const clientId = (location.state as any)?.clientId;
+  // clientId may come from router state (normal navigation) or from the API
+  // (direct URL / page refresh — state is in-memory and lost on refresh)
+  const [clientId, setClientId] = useState<string | undefined>(
+    (location.state as any)?.clientId
+  );
 
   const [folders, setFolders] = useState<any[]>([]);
   const [name, setName] = useState("");
@@ -27,16 +31,19 @@ const EventPage: React.FC = () => {
 
   useEffect(() => {
     loadFolders();
+    if (!clientId) {
+      api.get(`/api/events/${id}`)
+        .then(res => setClientId(res.data.client?.id))
+        .catch(() => {});
+    }
   }, [id]);
 
   const generateAccess = async () => {
     try {
       const tokenRes = await api.post(`/api/access-tokens/generate/${id}/${accessType}`);
       const tokenValue = tokenRes.data.token;
-
       const link = `${window.location.origin}/public/${tokenValue}`;
       setPublicLink(link);
-
       const qrRes = await api.post(`/api/qrcode/generate/${tokenRes.data.id}`);
       setQrImage(`data:image/png;base64,${qrRes.data}`);
     } catch (err) {
@@ -52,121 +59,110 @@ const EventPage: React.FC = () => {
 
   const createFolder = async () => {
     if (!name) return;
-    await api.post("/api/folders", null, {
-      params: { eventId: id, name }
-    });
+    await api.post("/api/folders", null, { params: { eventId: id, name } });
     setName("");
     loadFolders();
+  };
+
+  const handleBack = () => {
+    if (clientId) navigate(`/client/${clientId}`);
+    else navigate("/dashboard");
   };
 
   return (
     <div className="fade-in">
 
+      {/* Deleting overlay */}
       {deletingFolder && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(6px)',
-          zIndex: 3000,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '1.5rem',
-        }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            border: '4px solid rgba(255,255,255,0.2)',
-            borderTop: '4px solid #ef4444',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite',
-          }} />
-          <p style={{ color: 'white', fontSize: '1.1rem', fontWeight: 600, margin: 0 }}>
-            Deleting folder...
-          </p>
-          <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.85rem', margin: 0 }}>
-            This may take a moment
-          </p>
-          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <div className="overlay-backdrop">
+          <div className="spinner" />
+          <p className="overlay-text">Deleting folder…</p>
+          <p className="overlay-subtext">This may take a moment</p>
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <button
-            className="btn-secondary"
-            onClick={() => clientId ? navigate(`/client/${clientId}`) : navigate("/dashboard")}
-          >
-            ← Back
-          </button>
-          {/* <div style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '5px 15px', borderRadius: '20px', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.2)', fontSize: '0.8rem' }}>
-            ID: {id}
-          </div> */}
+      {/* Page header */}
+      <div>
+        <button className="btn-back" onClick={handleBack}>
+          ← Back to Client
+        </button>
+        <div className="page-title-row">
+          <div>
+            <h2 className="page-title">Event Management</h2>
+            <p className="page-subtitle">Organize folders and share access with your client</p>
+          </div>
         </div>
-        <div>
-          <h2 style={{ margin: 0 }}>Event Management</h2>
-          <span style={{ color: 'var(--text-muted)' }}>Organize folders and share access</span>
-        </div>
-
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: '2rem' }}>
+
+        {/* Left column — folders */}
         <div>
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>New Folder</h3>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '1rem' }}>
+            <h3 style={{ marginTop: 0, marginBottom: '1rem' }}>New Folder</h3>
+            <div style={{ display: 'flex', gap: '10px' }}>
               <input
-                placeholder="Folder Name (e.g. Highlights, Day 1)"
+                placeholder="Folder name (e.g. Highlights, Day 1)"
                 value={name}
                 onChange={e => setName(e.target.value)}
+                onKeyPress={e => e.key === 'Enter' && createFolder()}
               />
-              <button className="btn-primary" onClick={createFolder}>Add</button>
+              <button className="btn-primary" onClick={createFolder} style={{ flexShrink: 0 }}>
+                Add
+              </button>
             </div>
           </div>
 
-          <h3 style={{ margin: '2rem 0 1rem 0' }}>Folders</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {folders.map(f => (
-              <div
-                key={f.id}
-                className="card"
-                style={{ padding: '1rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderLeft: '4px solid var(--accent-primary)', marginBottom: 0 }}
-              >
-                <span
-                  style={{ fontWeight: 600, fontSize: '1.1rem', color: 'var(--text-main)', cursor: 'pointer', flex: 1 }}
-                  onClick={() => navigate(`/folder/${f.id}`, { state: { eventId: id } })}
-                >
-                  📂 {f.name}
-                </span>
-                {f.name.endsWith("-selected") && <span className="badge-selected">✔ Selected</span>}
-                <button
-                  className="btn-secondary"
-                  style={{ marginLeft: '1rem', color: '#fca5a5', borderColor: 'rgba(239,68,68,0.3)', fontSize: '0.85rem', padding: '6px 14px' }}
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    if (!window.confirm(`Delete folder "${f.name}" and all its photos? This cannot be undone.`)) return;
-                    setDeletingFolder(true);
-                    try {
-                      await api.delete(`/api/folders/${f.id}`);
-                      setFolders(prev => prev.filter(folder => folder.id !== f.id));
-                    } finally {
-                      setDeletingFolder(false);
-                    }
-                  }}
-                >
-                  🗑 Delete
-                </button>
-              </div>
-            ))}
-          </div>
+          <h3 style={{ margin: '2rem 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            Folders
+            {folders.length > 0 && (
+              <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', background: 'var(--bg-input)', padding: '2px 8px', borderRadius: '6px' }}>
+                {folders.length}
+              </span>
+            )}
+          </h3>
+
+          {folders.length === 0 ? (
+            <div className="folder-empty">
+              <span className="folder-empty-icon">📂</span>
+              <p style={{ margin: 0, fontWeight: 500 }}>No folders yet</p>
+              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem' }}>Create your first folder above</p>
+            </div>
+          ) : (
+            <div>
+              {folders.map(f => (
+                <div key={f.id} className="folder-row" onClick={() => navigate(`/folder/${f.id}`, { state: { eventId: id } })}>
+                  <span className="folder-row-icon">📂</span>
+                  <span className="folder-row-name">{f.name}</span>
+                  {f.name.endsWith("-selected") && <span className="badge-selected">✔ Selected</span>}
+                  <span className="folder-row-arrow">View →</span>
+                  <button
+                    className="folder-row-delete"
+                    onClick={async e => {
+                      e.stopPropagation();
+                      if (!window.confirm(`Delete folder "${f.name}" and all its photos? This cannot be undone.`)) return;
+                      setDeletingFolder(true);
+                      try {
+                        await api.delete(`/api/folders/${f.id}`);
+                        setFolders(prev => prev.filter(folder => folder.id !== f.id));
+                      } finally {
+                        setDeletingFolder(false);
+                      }
+                    }}
+                  >
+                    🗑
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
+        {/* Right column — share access */}
         <div>
-          <div className="card" style={{ border: '1px solid var(--accent-primary)', boxShadow: 'var(--accent-glow)' }}>
-            <h3 style={{ marginTop: 0, color: 'var(--accent-primary)' }}>🚀 Share Access</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+          <div className="share-card">
+            <h3 className="share-card-title">🚀 Share Access</h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem', marginTop: '0.25rem' }}>
               Create a secure gallery link for your client.
             </p>
 
@@ -184,23 +180,28 @@ const EventPage: React.FC = () => {
             </button>
 
             {publicLink && (
-              <div style={{ marginTop: '2rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
+              <div style={{ marginTop: '1.75rem', paddingTop: '1.75rem', borderTop: '1px solid var(--border-subtle)' }}>
                 <label className="label-text">Public Link</label>
-                <div style={{ display: 'flex', gap: '10px', marginBottom: '1.5rem' }}>
-                  <input value={publicLink} readOnly style={{ color: '#3b82f6', background: 'rgba(59, 130, 246, 0.1)' }} />
-                  <button onClick={copyLink} className="btn-secondary">Copy</button>
+                <div className="link-display">
+                  <input value={publicLink} readOnly />
+                  <button onClick={copyLink} className="btn-secondary" style={{ flexShrink: 0 }}>Copy</button>
                 </div>
+
                 {qrImage && (
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ background: 'white', padding: '10px', borderRadius: '8px', display: 'inline-block' }}>
+                  <div className="qr-wrapper">
+                    <div className="qr-inner">
                       <img src={qrImage} alt="QR Code" width="140" />
                     </div>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.75rem' }}>
+                      Scan to open gallery
+                    </p>
                   </div>
                 )}
               </div>
             )}
           </div>
         </div>
+
       </div>
     </div>
   );

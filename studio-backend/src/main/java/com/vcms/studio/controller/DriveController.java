@@ -17,6 +17,7 @@ import org.springframework.web.client.RestTemplate;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/drive")
@@ -70,7 +71,7 @@ public class DriveController {
     ) throws Exception {
 
         String token = state;
-        String email = jwtService.extractUsername(token);
+        UUID photographerId = UUID.fromString(jwtService.extractActorId(token));
 
         RestTemplate restTemplate = new RestTemplate();
         String tokenUrl = "https://oauth2.googleapis.com/token";
@@ -94,7 +95,7 @@ public class DriveController {
         long expiresIn = json.get("expires_in").asLong();
 
         Photographer photographer =
-                photographerRepo.findByEmail(email).orElseThrow();
+                photographerRepo.findById(photographerId).orElseThrow();
 
         String rootFolderId = storageService.createRootFolder(accessToken);
 
@@ -118,10 +119,10 @@ public class DriveController {
             @RequestHeader("Authorization") String authHeader
     ) {
         String token = authHeader.replace("Bearer ", "");
-        String email = jwtService.extractUsername(token);
+        UUID photographerId = UUID.fromString(jwtService.extractActorId(token));
 
         Map<String, Object> response = new HashMap<>();
-        response.put("connected", storageService.isDriveConnected(email));
+        response.put("connected", storageService.isDriveConnected(photographerId));
 
         return response;
     }

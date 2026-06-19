@@ -11,7 +11,7 @@ const App: React.FC = () => {
     // If the cookie is missing or expired, we just mark auth as ready without a token
     // and the user will be redirected to login by protected routes.
     axios.post(
-      'http://localhost:8080/api/auth/refresh',
+      'http://localhost:8080/api/auth/photographer/refresh',
       {},
       { withCredentials: true }
     )

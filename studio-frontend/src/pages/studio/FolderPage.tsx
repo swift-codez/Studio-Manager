@@ -12,6 +12,7 @@ const FolderPage: React.FC = () => {
 
   const [uploadPercent, setUploadPercent] = useState<number>(0);
   const [photos, setPhotos] = useState<any[]>([]);
+  const [folder, setFolder] = useState<any>(null);
   const [files, setFiles] = useState<FileList | null>(null);
   const [uploading, setUploading] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<any>(null);
@@ -19,6 +20,11 @@ const FolderPage: React.FC = () => {
   const [visibleCount, setVisibleCount] = useState(12);
   const [uploadProgress, setUploadProgress] = useState<string>("");
   const [deletingPhoto, setDeletingPhoto] = useState(false);
+
+  // A "selected-photos" folder is one whose parentFolder is non-null
+  // (created automatically when a client finalises their selection).
+  // These folders are read-only — no upload, no download-all.
+  const isSelectedFolder = folder?.parentFolder !== null && folder?.parentFolder !== undefined;
 
   const loadPhotos = async () => {
     try {
@@ -31,6 +37,7 @@ const FolderPage: React.FC = () => {
 
   useEffect(() => {
     loadPhotos();
+    api.get(`/api/folders/${id}`).then(res => setFolder(res.data)).catch(console.error);
   }, [id]);
 
   useEffect(() => {
@@ -189,23 +196,21 @@ const FolderPage: React.FC = () => {
 
         while (!success && retries < 3) {
           try {
-            const response = await api.post("/api/photos/upload", formData, {
+            await api.post("/api/photos/upload", formData, {
               headers: { "Content-Type": "multipart/form-data" }
             });
-
-            const result: string = response.data;
-            if (
-              result.startsWith("FOLDER_LIMIT_EXCEEDED") ||
-              result.startsWith("EVENT_LIMIT_EXCEEDED") ||
-              result.startsWith("USER_STORAGE_EXCEEDED")
-            ) {
-              alert(result.split(":")[1].trim());
-              return;
-            }
-
             success = true;
           } catch (err: any) {
-            if (err.response?.status === 429) {
+            const status = err.response?.status;
+            // 409 Conflict = folder/event photo count limit
+            // 413 Payload Too Large = per-user storage limit or per-file size
+            // 415 Unsupported Media Type = invalid image (bad magic bytes)
+            if (status === 409 || status === 413 || status === 415) {
+              const msg = err.response?.data?.message ?? err.response?.data ?? "Upload limit reached.";
+              alert(msg);
+              return;
+            }
+            if (status === 429) {
               console.warn("429 hit, retrying...");
               await new Promise(res => setTimeout(res, 1000 * (retries + 1)));
               retries++;
@@ -271,30 +276,9 @@ const FolderPage: React.FC = () => {
     <div className="fade-in">
 
       {deletingPhoto && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(6px)',
-          zIndex: 3000,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '1.5rem',
-        }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            border: '4px solid rgba(255,255,255,0.2)',
-            borderTop: '4px solid #ef4444',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite',
-          }} />
-          <p style={{ color: 'white', fontSize: '1.1rem', fontWeight: 600, margin: 0 }}>
-            Deleting photo...
-          </p>
-          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <div className="overlay-backdrop">
+          <div className="spinner" />
+          <p className="overlay-text">Deleting photo…</p>
         </div>
       )}
 
@@ -315,43 +299,39 @@ const FolderPage: React.FC = () => {
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <button
-            className="btn-secondary"
-            onClick={() => eventId ? navigate(`/event/${eventId}`) : navigate("/dashboard")}
-          >
-            ← Back
-          </button>
+      {/* Page header */}
+      <div>
+        <button
+          className="btn-back"
+          onClick={() => eventId ? navigate(`/event/${eventId}`) : navigate("/dashboard")}
+        >
+          ← Back to Event
+        </button>
+        <div className="page-title-row">
           <div>
-            <h2 style={{ margin: 0 }}>Studio Manager</h2>
-            <div style={{ display: 'flex', gap: '10px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              {/* <span>ID: {id}</span> */}
-              <span>•</span>
-              <span>{photos.length} Assets</span>
-            </div>
+            <h2 className="page-title">Studio Manager</h2>
+            <p className="page-subtitle">{photos.length} asset{photos.length !== 1 ? 's' : ''} in this folder</p>
           </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: '10px' }}>
-          {files && (
-            <button className="btn-primary" onClick={uploadPhotos} disabled={uploading}>
-              {uploading ? uploadProgress || "Uploading..." : `Confirm Upload (${files.length})`}
-            </button>
-          )}
-          {photos.length > 0 && !files && (
-            <button
-              className="btn-secondary"
-              onClick={handleDownloadAll}
-              style={{ color: 'var(--accent-primary)', borderColor: 'var(--accent-primary)' }}
-            >
-              ⬇ Download All
-            </button>
-          )}
+          <div className="page-actions">
+            {!isSelectedFolder && files && (
+              <button className="btn-primary" onClick={uploadPhotos} disabled={uploading}>
+                {uploading ? uploadProgress || "Uploading…" : `Upload (${files.length})`}
+              </button>
+            )}
+            {isSelectedFolder && photos.length > 0 && (
+              <button
+                className="btn-secondary"
+                onClick={handleDownloadAll}
+                style={{ color: 'var(--accent-primary)', borderColor: 'rgba(59,130,246,0.4)' }}
+              >
+                ⬇ Download All
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      <div style={{ marginBottom: '3rem' }}>
+<div style={{ marginBottom: '3rem', display: isSelectedFolder ? 'none' : undefined }}>
         <input
           type="file"
           multiple

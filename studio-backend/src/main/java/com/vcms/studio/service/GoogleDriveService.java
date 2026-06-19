@@ -11,6 +11,7 @@ import com.google.api.services.drive.model.FileList;
 
 import com.vcms.studio.entity.GoogleDriveAccount;
 import com.vcms.studio.repository.GoogleDriveAccountRepository;
+import com.vcms.studio.repository.PhotographerRepository;
 
 import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,9 +44,34 @@ public class GoogleDriveService implements StorageService {
     private String clientSecret;
 
     private final GoogleDriveAccountRepository driveRepo;
+    private final PhotographerRepository       photographerRepo;
 
-    public GoogleDriveService(GoogleDriveAccountRepository driveRepo){
-        this.driveRepo = driveRepo;
+    public GoogleDriveService(GoogleDriveAccountRepository driveRepo,
+                              PhotographerRepository photographerRepo) {
+        this.driveRepo        = driveRepo;
+        this.photographerRepo = photographerRepo;
+    }
+
+    /**
+     * Looks up the GoogleDriveAccount for whoever is currently authenticated.
+     * auth.getName() returns the photographer's username (not email) since the
+     * JWT filter sets up UserDetails with photographer.getUsername() as the principal.
+     */
+    private GoogleDriveAccount getAccountForCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth.getName();
+        var photographer = photographerRepo.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Photographer not found: " + username));
+        return driveRepo.findByPhotographerId(photographer.getId())
+                .orElseThrow(() -> new RuntimeException("Drive not connected for: " + username));
+    }
+
+    private GoogleDriveAccount getAccountForCurrentUserOrNull() {
+        try {
+            return getAccountForCurrentUser();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private Drive getDrive(String accessToken) throws Exception {
@@ -58,13 +84,7 @@ public class GoogleDriveService implements StorageService {
     }
     public Drive getDriveForCurrentUser() {
         try {
-            Authentication auth =
-                    SecurityContextHolder.getContext().getAuthentication();
-
-            String email = auth.getName();
-
-            GoogleDriveAccount account =
-                    driveRepo.findByPhotographerEmail(email).orElseThrow();
+            GoogleDriveAccount account = getAccountForCurrentUser();
 
             String accessToken = account.getAccessToken();
 
@@ -83,6 +103,20 @@ public class GoogleDriveService implements StorageService {
     public Drive getDriveByEmail(String email) throws Exception {
         GoogleDriveAccount account =
                 driveRepo.findByPhotographerEmail(email)
+                        .orElseThrow(() -> new RuntimeException("Drive not connected"));
+
+        String accessToken = account.getAccessToken();
+
+        if (account.getExpiresAt() < System.currentTimeMillis()) {
+            accessToken = refreshAccessToken(account);
+        }
+
+        return getDrive(accessToken);
+    }
+
+    public Drive getDriveByPhotographerId(java.util.UUID photographerId) throws Exception {
+        GoogleDriveAccount account =
+                driveRepo.findByPhotographerId(photographerId)
                         .orElseThrow(() -> new RuntimeException("Drive not connected"));
 
         String accessToken = account.getAccessToken();
@@ -137,14 +171,7 @@ public class GoogleDriveService implements StorageService {
     @Override
     public String uploadOriginal(MultipartFile file, String driveFolderId) {
         try {
-            Authentication auth =
-                    SecurityContextHolder.getContext().getAuthentication();
-
-            String email = auth.getName();
-
-            GoogleDriveAccount account =
-                    driveRepo.findByPhotographerEmail(email)
-                            .orElseThrow(() -> new RuntimeException("Drive not connected"));
+            GoogleDriveAccount account = getAccountForCurrentUser();
 
             String accessToken = account.getAccessToken();
 
@@ -222,13 +249,7 @@ public class GoogleDriveService implements StorageService {
     @Override
     public String findOrCreateFolder(String name, String parentId) {
         try {
-            Authentication auth =
-                    SecurityContextHolder.getContext().getAuthentication();
-
-            String email = auth.getName();
-
-            GoogleDriveAccount account =
-                    driveRepo.findByPhotographerEmail(email).orElse(null);
+            GoogleDriveAccount account = getAccountForCurrentUserOrNull();
 
             if (account == null) {
                 throw new RuntimeException("DRIVE_NOT_CONNECTED");
@@ -289,13 +310,7 @@ public class GoogleDriveService implements StorageService {
     @Override
     public String getOrCreateClientsFolder() {
         try {
-            Authentication auth =
-                    SecurityContextHolder.getContext().getAuthentication();
-
-            String email = auth.getName();
-
-            GoogleDriveAccount account =
-                    driveRepo.findByPhotographerEmail(email).orElseThrow();
+            GoogleDriveAccount account = getAccountForCurrentUser();
 
             String accessToken = account.getAccessToken();
 
@@ -346,8 +361,8 @@ public class GoogleDriveService implements StorageService {
     }
 
     @Override
-    public boolean isDriveConnected(String email) {
-        return driveRepo.findByPhotographerEmail(email).isPresent();
+    public boolean isDriveConnected(java.util.UUID photographerId) {
+        return driveRepo.findByPhotographerId(photographerId).isPresent();
     }
 
     @Override
@@ -358,12 +373,10 @@ public class GoogleDriveService implements StorageService {
     @Override
     public void deleteFile(String driveFileId) {
         try {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            String email = auth.getName();
-            GoogleDriveAccount account = driveRepo.findByPhotographerEmail(email).orElse(null);
+            GoogleDriveAccount account = getAccountForCurrentUserOrNull();
 
             if (account == null) {
-                System.err.println("Drive not connected for: " + email + ", skipping Drive delete");
+                System.err.println("Drive not connected for current user, skipping Drive delete");
                 return;
             }
 

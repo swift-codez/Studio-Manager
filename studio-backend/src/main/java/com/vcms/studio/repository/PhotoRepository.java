@@ -6,11 +6,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.UUID;
 
 public interface PhotoRepository extends JpaRepository<Photo, UUID> {
 
     List<Photo> findByFolderId(UUID folderId);
+
+    Page<Photo> findByFolderId(UUID folderId, Pageable pageable);
 
     void deleteByFolder_Id(UUID folderId);
 

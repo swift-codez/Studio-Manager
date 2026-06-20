@@ -2,13 +2,15 @@ package com.vcms.studio.controller;
 
 import com.vcms.studio.entity.Event;
 import com.vcms.studio.service.EventService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
 @RestController
 @RequestMapping("/api/events")
 public class EventController {
@@ -34,6 +36,16 @@ public class EventController {
     @GetMapping("/client/{clientId}")
     public List<Event> getByClient(@PathVariable UUID clientId) {
         return service.getEvents(clientId);
+    }
+
+    @GetMapping("/client/{clientId}/paged")
+    public Page<Event> getByClientPaged(
+            @PathVariable UUID clientId,
+            @RequestParam(defaultValue = "0")  int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        return service.getEventsPaged(clientId, pageable);
     }
 
     @DeleteMapping("/{id}")

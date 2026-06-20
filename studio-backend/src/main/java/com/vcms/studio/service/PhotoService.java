@@ -16,6 +16,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.UUID;
 
@@ -386,6 +388,10 @@ public class PhotoService {
 
     public List<Photo> getPhotos(UUID folderId) {
         return photoRepo.findByFolderId(folderId);
+    }
+
+    public Page<Photo> getPhotosPaged(UUID folderId, Pageable pageable) {
+        return photoRepo.findByFolderId(folderId, pageable);
     }
 
     public Photo getPhotoById(UUID id) {

@@ -4,6 +4,9 @@ import com.vcms.studio.dto.PublicPhotoDTO;
 import com.vcms.studio.entity.Photo;
 import com.vcms.studio.repository.AccessTokenRepository;
 import com.vcms.studio.service.PhotoService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,7 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.UUID;
 
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
 @RestController
 @RequestMapping("/api/photos")
 public class PhotoController {
@@ -62,6 +64,21 @@ public class PhotoController {
                 photo.getCompressedUrl(),
                 "https://lh3.googleusercontent.com/d/" + photo.getOriginalUrl()
         )).toList();
+    }
+
+    @GetMapping("/folder/{folderId}/paged")
+    public Page<PublicPhotoDTO> getPhotosPaged(
+            @PathVariable UUID folderId,
+            @RequestParam(defaultValue = "0")  int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        return service.getPhotosPaged(folderId, pageable)
+                .map(photo -> new PublicPhotoDTO(
+                        photo.getId(),
+                        photo.getCompressedUrl(),
+                        "https://lh3.googleusercontent.com/d/" + photo.getOriginalUrl()
+                ));
     }
 
     @GetMapping("/original/{photoId}")

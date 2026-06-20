@@ -17,8 +17,10 @@ export const getGuestAccessToken = () => guestAccessToken;
 
 // ─────────────────────────────────────────────────────────────────────────
 
+const BASE_URL = import.meta.env.VITE_API_URL as string;
+
 const api = axios.create({
-  baseURL: 'http://localhost:8080',
+  baseURL: BASE_URL,
   withCredentials: true, // sends httpOnly cookie automatically
 });
 
@@ -48,8 +50,8 @@ api.interceptors.response.use(
       // Determine which refresh endpoint to use
       const isGuestRequest = !photographerAccessToken && !!guestAccessToken;
       const refreshUrl = isGuestRequest
-        ? 'http://localhost:8080/api/auth/guest/refresh'
-        : 'http://localhost:8080/api/auth/photographer/refresh';
+        ? `${BASE_URL}/api/auth/guest/refresh`
+        : `${BASE_URL}/api/auth/photographer/refresh`;
 
       try {
         const res = await axios.post(refreshUrl, {}, { withCredentials: true });

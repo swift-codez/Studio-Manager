@@ -17,26 +17,44 @@ const FolderPage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<any>(null);
   const [previewLoaded, setPreviewLoaded] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(12);
   const [uploadProgress, setUploadProgress] = useState<string>("");
   const [deletingPhoto, setDeletingPhoto] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const PAGE_SIZE = 20;
 
   // A "selected-photos" folder is one whose parentFolder is non-null
   // (created automatically when a client finalises their selection).
   // These folders are read-only — no upload, no download-all.
   const isSelectedFolder = folder?.parentFolder !== null && folder?.parentFolder !== undefined;
 
-  const loadPhotos = async () => {
+  const loadPhotosPage = async (pageNum: number, replace = false) => {
+    if (loadingMore) return;
+    setLoadingMore(true);
     try {
-      const res = await api.get(`/api/photos/folder/${id}`);
-      setPhotos(res.data);
+      const res = await api.get(`/api/photos/folder/${id}/paged?page=${pageNum}&size=${PAGE_SIZE}`);
+      const { content, last } = res.data;
+      setPhotos(prev => replace ? content : [...prev, ...content]);
+      setHasMore(!last);
+      setPage(pageNum);
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoadingMore(false);
     }
   };
 
+  // After upload/delete, reload from page 0
+  const loadPhotos = () => {
+    setPhotos([]);
+    setPage(0);
+    setHasMore(true);
+    loadPhotosPage(0, true);
+  };
+
   useEffect(() => {
-    loadPhotos();
+    loadPhotosPage(0, true);
     api.get(`/api/folders/${id}`).then(res => setFolder(res.data)).catch(console.error);
   }, [id]);
 
@@ -46,13 +64,13 @@ const FolderPage: React.FC = () => {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500) {
-        setVisibleCount(prev => prev + 12);
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 400 && hasMore && !loadingMore) {
+        loadPhotosPage(page + 1);
       }
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [page, hasMore, loadingMore]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -310,7 +328,9 @@ const FolderPage: React.FC = () => {
         <div className="page-title-row">
           <div>
             <h2 className="page-title">Studio Manager</h2>
-            <p className="page-subtitle">{photos.length} asset{photos.length !== 1 ? 's' : ''} in this folder</p>
+            <p className="page-subtitle">
+              {photos.length} asset{photos.length !== 1 ? 's' : ''} loaded{hasMore ? '…' : ' (all)'}
+            </p>
           </div>
           <div className="page-actions">
             {!isSelectedFolder && files && (
@@ -387,7 +407,7 @@ const FolderPage: React.FC = () => {
       <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '2rem' }}>
         <h3 style={{ marginBottom: '1.5rem' }}>Gallery Assets</h3>
         <div className="grid-gallery">
-          {photos.slice(0, visibleCount).map((p, index) => (
+          {photos.map((p, index) => (
             // <div key={p.id} className="asset-card">
             //   <img
             //     src={p.compressedUrl}
@@ -438,7 +458,7 @@ const FolderPage: React.FC = () => {
               </div>
             </div>
           ))}
-          {photos.length === 0 && (
+          {photos.length === 0 && !loadingMore && (
             <div style={{
               gridColumn: '1/-1',
               textAlign: 'center',
@@ -450,6 +470,16 @@ const FolderPage: React.FC = () => {
             </div>
           )}
         </div>
+        {loadingMore && (
+          <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+            Loading more…
+          </div>
+        )}
+        {!hasMore && photos.length > 0 && (
+          <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+            All {photos.length} photos loaded
+          </div>
+        )}
       </div>
     </div>
   );

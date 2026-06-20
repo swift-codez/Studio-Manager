@@ -5,6 +5,8 @@ import com.vcms.studio.entity.Photo;
 import com.vcms.studio.repository.PhotoRepository;
 import com.vcms.studio.security.JWTService;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
@@ -15,6 +17,8 @@ import java.util.zip.ZipOutputStream;
 
 @Service
 public class ZipService {
+
+    private static final Logger log = LoggerFactory.getLogger(ZipService.class);
 
     private final PhotoRepository photoRepo;
     private final GoogleDriveService googleDriveService;
@@ -31,43 +35,27 @@ public class ZipService {
     public void streamFolderAsZip(UUID folderId,
                                   String token,
                                   HttpServletResponse response) {
-
         try {
-
-            // GET PHOTOGRAPHER ID FROM TOKEN
-            java.util.UUID photographerId = java.util.UUID.fromString(jwtService.extractActorId(token));
-
-            // GET DRIVE USING PHOTOGRAPHER ID
+            UUID photographerId = UUID.fromString(jwtService.extractActorId(token));
             Drive drive = googleDriveService.getDriveByPhotographerId(photographerId);
-
-            List<Photo> photos =
-                    photoRepo.findByFolderId(folderId);
+            List<Photo> photos = photoRepo.findByFolderId(folderId);
 
             response.setContentType("application/zip");
-            response.setHeader(
-                    "Content-Disposition",
-                    "attachment; filename=folder-" + folderId + ".zip"
-            );
+            response.setHeader("Content-Disposition",
+                    "attachment; filename=folder-" + folderId + ".zip");
 
-            ZipOutputStream zos =
-                    new ZipOutputStream(response.getOutputStream());
+            ZipOutputStream zos = new ZipOutputStream(response.getOutputStream());
 
             for (Photo photo : photos) {
-
                 try {
+                    InputStream inputStream = drive.files()
+                            .get(photo.getOriginalUrl())
+                            .executeMediaAsInputStream();
 
-                    InputStream inputStream =
-                            drive.files()
-                                    .get(photo.getOriginalUrl()) // FILE ID
-                                    .executeMediaAsInputStream();
+                    zos.putNextEntry(new ZipEntry("photo-" + photo.getId() + ".jpg"));
 
-                    String fileName = "photo-" + photo.getId() + ".jpg";
-
-                    zos.putNextEntry(new ZipEntry(fileName));
-
-                    byte[] buffer = new byte[4096];
+                    byte[] buffer = new byte[8192];
                     int len;
-
                     while ((len = inputStream.read(buffer)) > 0) {
                         zos.write(buffer, 0, len);
                     }
@@ -76,8 +64,8 @@ public class ZipService {
                     inputStream.close();
 
                 } catch (Exception e) {
-
-                    System.out.println("❌ Failed file: " + photo.getId());
+                    log.warn("Failed to add photo {} to ZIP — skipping. Reason: {}",
+                            photo.getId(), e.getMessage());
                 }
             }
 
@@ -85,8 +73,7 @@ public class ZipService {
             zos.close();
 
         } catch (Exception e) {
-
-            e.printStackTrace();
+            log.error("ZIP download failed for folder {}", folderId, e);
             throw new RuntimeException("ZIP download failed: " + e.getMessage());
         }
     }

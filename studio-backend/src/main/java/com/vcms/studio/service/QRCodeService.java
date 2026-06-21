@@ -11,23 +11,20 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-
-import java.io.File;
-import java.nio.file.Path;
 import java.util.UUID;
 
 @Service
 public class QRCodeService {
 
-//    private final QRCodeRepository qrRepo;
     private final AccessTokenRepository tokenRepo;
 
-    private final String QR_DIR = "storage/qrcodes/";
+    @Value("${app.base-url}")
+    private String appBaseUrl;
 
-    public QRCodeService(
-                         AccessTokenRepository tokenRepo) {
+    public QRCodeService(AccessTokenRepository tokenRepo) {
         this.tokenRepo = tokenRepo;
     }
 
@@ -39,8 +36,7 @@ public class QRCodeService {
 
         try {
 
-            String publicLink =
-                    "http://localhost:3000/public/" + token.getToken();
+            String publicLink = appBaseUrl + "/public/" + token.getToken();
 
             QRCodeWriter writer = new QRCodeWriter();
             BitMatrix matrix =

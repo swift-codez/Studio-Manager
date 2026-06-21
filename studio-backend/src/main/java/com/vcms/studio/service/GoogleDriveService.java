@@ -28,6 +28,8 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Collections;
@@ -36,6 +38,8 @@ import java.util.UUID;
 @Primary
 @Service
 public class GoogleDriveService implements StorageService {
+
+    private static final Logger log = LoggerFactory.getLogger(GoogleDriveService.class);
 
     @Value("${GOOGLE_CLIENT_ID}")
     private String clientId;
@@ -95,7 +99,7 @@ public class GoogleDriveService implements StorageService {
             return getDrive(accessToken);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
             throw new RuntimeException("Drive connection failed");
         }
     }
@@ -164,7 +168,7 @@ public class GoogleDriveService implements StorageService {
                     .execute();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
         }
     }
 
@@ -197,13 +201,13 @@ public class GoogleDriveService implements StorageService {
                     .setSupportsAllDrives(true)
                     .execute();
 
-            System.out.println("UPLOADED FILE ID: " + uploaded.getId());
-            System.out.println("VIEW LINK: " + uploaded.getWebViewLink());
+            log.info("Uploaded file to Drive — id: {}", uploaded.getId());
+            log.debug("Drive view link: {}", uploaded.getWebViewLink());
 
             return uploaded.getId();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
             throw new RuntimeException("Drive upload failed: " + e.getMessage());
         }
     }
@@ -241,7 +245,7 @@ public class GoogleDriveService implements StorageService {
             return uploaded.getId();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
             throw new RuntimeException("Compressed upload failed");
         }
     }
@@ -302,7 +306,7 @@ public class GoogleDriveService implements StorageService {
             return folder.getId();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
             throw new RuntimeException("Drive folder creation failed");
         }
     }
@@ -350,7 +354,7 @@ public class GoogleDriveService implements StorageService {
             return folder.getId();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
             throw new RuntimeException("Failed to create Clients folder");
         }
     }
@@ -387,10 +391,10 @@ public class GoogleDriveService implements StorageService {
 
             Drive drive = getDrive(accessToken);
             drive.files().delete(driveFileId).execute();
-            System.out.println("Deleted from Drive: " + driveFileId);
+            log.info("Deleted from Drive: {}", driveFileId);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
             System.err.println("Drive delete failed for: " + driveFileId + " — " + e.getMessage());
         }
     }
@@ -419,7 +423,7 @@ public class GoogleDriveService implements StorageService {
             ObjectMapper mapper = new ObjectMapper();
             JsonNode json = mapper.readTree(response.getBody());
 
-            System.out.println("TOKEN RESPONSE: " + json);
+            log.debug("Token refresh completed for account");
 
             if (!json.has("access_token")) {
                 throw new RuntimeException("Invalid refresh response: " + json);
@@ -436,7 +440,7 @@ public class GoogleDriveService implements StorageService {
             return newAccessToken;
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Operation failed", e);
             throw new RuntimeException("Failed to refresh Google token");
         }
     }

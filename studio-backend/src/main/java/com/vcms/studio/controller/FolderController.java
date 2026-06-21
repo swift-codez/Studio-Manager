@@ -47,10 +47,10 @@ public class FolderController {
     @GetMapping("/{folderId}/download-zip")
     public void downloadFolderZip(
             @PathVariable UUID folderId,
-            @RequestParam String token,
+            @RequestHeader("Authorization") String authHeader,
             HttpServletResponse response
     ) {
-
+        String token = authHeader.replace("Bearer ", "");
         zipService.streamFolderAsZip(folderId, token, response);
     }
 

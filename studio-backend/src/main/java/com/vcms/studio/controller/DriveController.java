@@ -46,6 +46,9 @@ public class DriveController {
     @Value("${google.redirect.uri}")
     private String redirectUri;
 
+    @Value("${app.base-url}")
+    private String appBaseUrl;
+
     @GetMapping("/connect")
     public void connect(@RequestParam String token,
                         HttpServletResponse response) throws IOException {
@@ -110,7 +113,7 @@ public class DriveController {
 
         return ResponseEntity
                 .status(302)
-                .header("Location", "http://localhost:3000/folder?driveConnected=true")
+                .header("Location", appBaseUrl + "/folder?driveConnected=true")
                 .build();
     }
 

@@ -85,7 +85,7 @@ const FolderPage: React.FC = () => {
       const res = await api.get("/api/drive/status");
       if (!res.data.connected) {
         const token = getAccessToken();
-        window.location.href = `http://localhost:8080/api/drive/connect?token=${token}`;
+        window.location.href = `${import.meta.env.VITE_API_URL}/api/drive/connect?token=${token}`;
         return false;
       }
       return true;
@@ -278,16 +278,24 @@ const FolderPage: React.FC = () => {
     return `upload_progress_${id}_${hash}`;
   };
 
-  const handleDownloadAll = () => {
-    const token = getAccessToken();
-    const url = `http://localhost:8080/api/folders/${id}/download-zip?token=${token}`;
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownloadAll = async () => {
+    try {
+      const res = await api.get(`/api/folders/${id}/download-zip`, {
+        responseType: "blob",
+      });
+      const blob = new Blob([res.data], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `folder-${id}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert("Download failed. Please try again.");
+    }
   };
 
   return (

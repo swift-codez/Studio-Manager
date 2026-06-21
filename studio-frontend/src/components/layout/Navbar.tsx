@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import api, { setAccessToken } from '../../services/api';
 
 interface NavbarProps {
   onMenuClick: () => void;
@@ -10,8 +11,14 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
+  const handleLogout = async () => {
+    try {
+      await api.post('/api/auth/photographer/logout', {}, { withCredentials: true });
+    } catch (_) {
+      // proceed with client-side logout even if server call fails
+    }
+    setAccessToken(null);
+    localStorage.removeItem('photographerId');
     navigate('/login');
   };
 

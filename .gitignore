@@ -1,1 +1,4 @@
 .DS_Store
+.env
+studio-backend/.env
+studio-frontend/.env

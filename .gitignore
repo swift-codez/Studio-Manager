@@ -2,3 +2,5 @@
 .env
 studio-backend/.env
 studio-frontend/.env
+.idea/
+target/

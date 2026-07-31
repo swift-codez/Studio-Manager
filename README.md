@@ -5,6 +5,12 @@ Photography studio management platform. Photographers manage clients, events, an
 ![System Architecture](./system_architecture.png)
 
 ---
+## Live Demo
+https://pixora.pixora-ap.workers.dev
+
+Test credentials:
+Username: test
+Password: testadmin
 
 ## Features
 
